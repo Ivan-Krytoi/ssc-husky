@@ -6,6 +6,8 @@
 
 Правила, сложившиеся в репо:
   • страницы кладутся в папки: /album/ -> album/index.html;
+  • <html lang="ru"> помечается атрибутом data-static="1" (активирует облачную
+    подгрузку расписания и облачную админку через Supabase);
   • внутренние href/src "/..." переписываются в "/ssc-husky/..." (базовый путь Pages);
   • static/ копируется целиком (картинки, css, js).
 Запускать при поднятом живом сервере не нужно — рендер идёт через test_client.
@@ -21,12 +23,14 @@ sys.path.insert(0, str(ROOT))
 from app import app  # noqa: E402
 
 BASE = "/ssc-husky"          # префикс GitHub Pages (имя репозитория)
-PAGES = ["", "about", "sport", "schedule", "results", "news", "album", "join", "404"]
+PAGES = ["", "about", "partners", "sport", "schedule", "results", "news", "album", "join", "admin"]
 
 
 def rewrite(html: str) -> str:
+    # помечаем статическую сборку для cloud-schedule.js и cloud-admin.js
+    html = html.replace('<html lang="ru">', '<html lang="ru" data-static="1">', 1)
     # внутренние ссылки и статика -> /ssc-husky/...
-    html = re.sub(r'(href|src)="/(?!ssc-husky/|https?://|mailto:|tel:)([^"]*)"',
+    html = re.sub(r'(href|src|action)="/(?!ssc-husky/|https?://|mailto:|tel:)([^"]*)"',
                   r'\1="%s/\2"' % BASE, html)
     return html
 
