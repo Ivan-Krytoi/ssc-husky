@@ -78,13 +78,16 @@
 /* ---------- 404 ---------- */
 .section-404 { padding-block: var(--sp-48) var(--sp-96); }
 .husky-404 {
-  font-size: 96px; line-height: 1;
-  font-family: var(--font-display);
-  background: var(--grad-banner);
-  -webkit-background-clip: text; background-clip: text;
-  color: transparent;
-  margin-bottom: var(--sp-16);
+  display: inline-grid; place-items: center;
+  width: 96px; height: 96px;
+  margin: 0 auto var(--sp-20);
+  border-radius: 28px;
+  background: rgba(35, 194, 222, .12);
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+  color: var(--primary);
+  box-shadow: var(--glow-primary);
 }
+.husky-404-svg { width: 52px; height: 52px; }
 
 /* ============================================================
    АЛЬБОМ (/album/): кадр месяца, masonry-сетка, лайтбокс
@@ -215,3 +218,198 @@ body.lb-open { overflow: hidden; }
 
 /* Счётчики чипов: аккуратная цифра справа (контраст ≥4.5 на активной плашке) */
 .chip__count { opacity: .8; margin-left: 6px; font-size: var(--fs-small); }
+
+
+/* ============================================================
+   ВЕКТОРНЫЕ ИКОНКИ, РУКОВОДСТВО, ПАРТНЁРЫ И АДМИН-ПАНЕЛЬ
+   ============================================================ */
+
+/* ---------- Единая система SVG-иконок ---------- */
+.svg-icon {
+  width: 22px; height: 22px;
+  display: inline-block; vertical-align: middle; flex-shrink: 0;
+}
+.svg-inline {
+  width: 17px; height: 17px;
+  margin-top: -2px; margin-right: 4px;
+}
+.icon-btn .svg-icon { width: 20px; height: 20px; }
+.lightbox__btn .svg-icon { width: 22px; height: 22px; }
+.photo-card__plus .svg-icon { width: 18px; height: 18px; }
+
+.card__icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: inline-grid; place-items: center;
+  background: rgba(35, 194, 222, .12);
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+  color: var(--primary);
+  margin-bottom: var(--sp-4);
+}
+.card__icon .svg-icon { width: 25px; height: 25px; }
+
+.tile__icon {
+  width: 46px; height: 46px; border-radius: 13px;
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  background: rgba(35, 194, 222, .12);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--primary);
+}
+.tile__icon .svg-icon { width: 23px; height: 23px; }
+
+/* Плотность шапки для 7 пунктов навигации */
+@media (min-width: 768px) {
+  .header__inner { gap: clamp(12px, 1.5vw, 22px); }
+  .nav { gap: clamp(12px, 1.4vw, 20px); font-size: 15px; }
+}
+
+.footer__admin-link {
+  margin-top: var(--sp-8);
+  font-size: var(--fs-small);
+  opacity: .85;
+}
+
+/* ---------- Руководство клуба (/about/) ---------- */
+.leaders-grid {
+  display: grid; gap: var(--sp-20);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+  .leaders-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.leader-card {
+  flex-direction: row; align-items: center; gap: var(--sp-20);
+}
+@media (max-width: 520px) {
+  .leader-card { flex-direction: column; align-items: flex-start; }
+}
+.leader-card__media {
+  width: 124px; height: 148px; border-radius: 14px;
+  overflow: hidden; flex-shrink: 0;
+  border: 1px solid var(--hairline);
+  background: linear-gradient(145deg, rgba(35, 194, 222, .16), rgba(123, 97, 255, .16));
+}
+.leader-card__photo {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.leader-card__placeholder {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--sp-8); color: var(--primary);
+}
+.leader-card__placeholder--sm {
+  width: 88px; height: 104px; border-radius: 12px;
+  background: var(--bg-2); border: 1px solid var(--hairline);
+  font-family: var(--font-display); font-weight: 700;
+}
+.leader-card__placeholder-icon { width: 40px; height: 40px; opacity: .85; }
+.leader-card__initials {
+  font-family: var(--font-display); font-weight: 800; font-size: 15px;
+  letter-spacing: .06em; color: var(--text-1); opacity: .9;
+}
+.leader-card__info {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-8);
+}
+.leader-card__info h3 { margin: 0; }
+.leader-card__info p { margin: 0; color: var(--text-2); }
+
+.about-partners-bar {
+  margin-top: var(--sp-24);
+  padding: var(--sp-20) var(--sp-24);
+  border-radius: var(--radius-card);
+  background: var(--bg-1);
+  border: 1px solid var(--hairline);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--sp-16);
+}
+
+/* ---------- Партнёры клуба (/partners/) ---------- */
+.partner-card__top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-12); margin-bottom: var(--sp-8);
+}
+.partner-card__emblem {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: inline-grid; place-items: center;
+  background: linear-gradient(135deg, rgba(35, 194, 222, .16), rgba(123, 97, 255, .16));
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+  color: var(--primary);
+}
+.partner-card__emblem .svg-icon { width: 25px; height: 25px; }
+
+/* ---------- Расписание тренировок (/schedule/) ---------- */
+.schedule-top {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: var(--sp-16);
+}
+.schedule-day { color: var(--text-1); }
+.schedule-time {
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+  font-weight: 600; color: var(--text-1);
+}
+.schedule-note { color: var(--text-2); font-size: var(--fs-small); }
+.card__schedule-note { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- Админ-панель (/admin/) ---------- */
+.admin-auth-card {
+  max-width: 520px; margin-inline: auto;
+}
+.admin-login-form { margin-top: var(--sp-8); }
+.admin-topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--sp-16); margin-bottom: var(--sp-24);
+  padding-bottom: var(--sp-20); border-bottom: 1px solid var(--hairline);
+}
+.admin-topbar__actions { display: flex; flex-wrap: wrap; gap: var(--sp-12); align-items: center; }
+.admin-tabs { margin-bottom: var(--sp-24); }
+.admin-panel { margin-bottom: var(--sp-24); }
+
+.admin-grid-form {
+  display: grid; gap: var(--sp-12);
+  grid-template-columns: 1fr;
+  align-items: end;
+}
+@media (min-width: 640px) {
+  .admin-grid-form { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1024px) {
+  .admin-grid-form { grid-template-columns: repeat(4, 1fr); }
+}
+.admin-grid-form .field { margin-bottom: 0; }
+.admin-grid-form__submit,
+.admin-row-card__btns { display: flex; gap: var(--sp-8); align-items: center; }
+
+.admin-stack { display: grid; gap: var(--sp-16); }
+.admin-row-card { gap: var(--sp-12); }
+.admin-row-card:hover { transform: none; }
+.admin-delete-inline {
+  display: flex; justify-content: flex-end;
+  padding-top: var(--sp-8); border-top: 1px solid var(--hairline);
+}
+
+.admin-disc-row {
+  flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--sp-12);
+}
+.admin-disc-row:hover { transform: none; }
+.admin-disc-row__title {
+  display: inline-flex; align-items: center; gap: var(--sp-8);
+  min-width: 180px; color: var(--primary);
+}
+.admin-disc-row__title b { color: var(--text-1); }
+
+.admin-leader-form {
+  flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--sp-20);
+}
+.admin-leader-form:hover { transform: none; }
+.admin-leader-form__preview img {
+  width: 88px; height: 104px; object-fit: cover; border-radius: 12px;
+  border: 1px solid var(--hairline); display: block;
+}
+
+.admin-user-row {
+  flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--sp-16);
+}
+.admin-user-row:hover { transform: none; }
+.admin-user-row__actions { display: flex; flex-wrap: wrap; gap: var(--sp-12); align-items: center; }
+.admin-inline-pass { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin: 0; }
+.admin-inline-pass .input { width: 190px; }
