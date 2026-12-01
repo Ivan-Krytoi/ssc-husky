@@ -68,9 +68,8 @@
     document.querySelectorAll('[data-counter], .stat__num[data-count]').forEach(function (n) { numIO.observe(n); });
   }
 
-  /* Чипы: фильтр календаря ------------------------------------ */
-  var filterGroup = document.querySelector('[data-filter-group]');
-  if (filterGroup) {
+  /* Чипы: фильтры секций ------------------------------------ */
+  document.querySelectorAll('[data-filter-group]').forEach(function (filterGroup) {
     filterGroup.addEventListener('click', function (e) {
       var chip = e.target.closest('[data-filter]'); if (!chip) return;
       filterGroup.querySelectorAll('[data-filter]').forEach(function (c) {
@@ -78,11 +77,14 @@
         c.setAttribute('aria-pressed', String(c === chip));
       });
       var f = chip.getAttribute('data-filter');
-      document.querySelectorAll('[data-status]').forEach(function (li) {
+      var targetSel = filterGroup.getAttribute('data-filter-target');
+      var scope = targetSel ? document.querySelector(targetSel) : document;
+      if (!scope) return;
+      scope.querySelectorAll('[data-status]').forEach(function (li) {
         li.style.display = (f === 'all' || li.getAttribute('data-status') === f) ? '' : 'none';
       });
     });
-  }
+  });
 
   /* Общий переключатель активности чипов (без фильтра) -------- */
   document.addEventListener('click', function (e) {
@@ -135,7 +137,9 @@
       pauseBtn.setAttribute('aria-pressed', String(state.user));
       var glyph = document.getElementById('flightGlyph');
       var label = document.getElementById('flightLabel');
-      if (glyph) glyph.textContent = state.user ? '▶' : '⏸';
+      if (glyph) {
+        glyph.innerHTML = '<svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-' + (state.user ? 'play' : 'pause') + '"></use></svg>';
+      }
       if (label) label.textContent = state.user ? 'Продолжить полёт карточек' : 'Остановить полёт карточек';
       pauseBtn.title = state.user ? 'Продолжить полёт' : 'Остановить полёт';
       if (flight.sync) flight.sync();
