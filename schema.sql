@@ -11,13 +11,26 @@ PRAGMA foreign_keys = ON;
 DROP TABLE IF EXISTS disciplines;
 CREATE TABLE disciplines (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
-  slug          TEXT NOT NULL UNIQUE,     -- футбол / basket3x3 ...
+  slug          TEXT NOT NULL UNIQUE,     -- football / basket3x3 ...
   name          TEXT NOT NULL,
-  icon          TEXT NOT NULL DEFAULT '🏅',
+  icon          TEXT NOT NULL DEFAULT 'medal', -- ключ SVG-иконки
   badge         TEXT,
   description   TEXT NOT NULL,
   schedule_note TEXT DEFAULT 'расписание уточняется',
   sort          INTEGER NOT NULL DEFAULT 0
+);
+
+-- ---------- Еженедельное расписание тренировок ----------
+DROP TABLE IF EXISTS trainings;
+CREATE TABLE trainings (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  day_of_week TEXT NOT NULL,              -- «Понедельник» .. «Воскресенье»
+  time_slot   TEXT NOT NULL,              -- «18:30 – 20:00»
+  discipline  TEXT NOT NULL,              -- «Мини-футбол»
+  place       TEXT NOT NULL,              -- «Спортзал ЮУТУ, зал 201»
+  coach       TEXT DEFAULT '',            -- тренер / группа
+  note        TEXT DEFAULT '',            -- пометка («основная группа», «уточняется»)
+  sort        INTEGER NOT NULL DEFAULT 0
 );
 
 -- ---------- События календаря ----------
@@ -48,9 +61,9 @@ CREATE TABLE results (
 -- ---------- Достижения в цифрах (счётчики главной) ----------
 DROP TABLE IF EXISTS stats;
 CREATE TABLE stats (
-  key   TEXT PRIMARY KEY,
-  value INTEGER NOT NULL,
-  label TEXT NOT NULL,
+  key    TEXT PRIMARY KEY,
+  value  INTEGER NOT NULL,
+  label  TEXT NOT NULL,
   suffix TEXT DEFAULT ''
 );
 
@@ -64,6 +77,31 @@ CREATE TABLE news (
   body     TEXT NOT NULL,
   image    TEXT DEFAULT 'Баннер_обложка_ВК.jpg',
   sort     INTEGER NOT NULL DEFAULT 0
+);
+
+-- ---------- Руководство клуба ----------
+DROP TABLE IF EXISTS leaders;
+CREATE TABLE leaders (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug     TEXT NOT NULL UNIQUE,
+  name     TEXT NOT NULL,
+  role     TEXT NOT NULL,
+  initials TEXT NOT NULL,
+  photo    TEXT DEFAULT '',               -- имя файла в static/assets/leaders/ или URL
+  sort     INTEGER NOT NULL DEFAULT 0
+);
+
+-- ---------- Партнёры клуба ----------
+DROP TABLE IF EXISTS partners;
+CREATE TABLE partners (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug        TEXT NOT NULL UNIQUE,
+  name        TEXT NOT NULL,
+  category    TEXT NOT NULL,
+  icon        TEXT NOT NULL DEFAULT 'shield',
+  description TEXT NOT NULL,
+  url         TEXT DEFAULT '',
+  sort        INTEGER NOT NULL DEFAULT 0
 );
 
 -- ---------- Заявки на пробное занятие (форма записи → БД) ----------
@@ -88,12 +126,14 @@ CREATE TABLE messages (
   body       TEXT NOT NULL
 );
 
--- ---------- Администраторы мини-админки ----------
+-- ---------- Администраторы и редакторы расписания ----------
 DROP TABLE IF EXISTS admins;
 CREATE TABLE admins (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   username      TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'editor' CHECK (role IN ('admin','editor')),
+  display_name  TEXT NOT NULL DEFAULT ''
 );
 
 -- ============================================================
@@ -101,12 +141,20 @@ CREATE TABLE admins (
 -- ============================================================
 
 INSERT INTO disciplines (slug, name, icon, badge, description, schedule_note, sort) VALUES
-  ('football',   'Мини-футбол',      '⚽', 'Спартакиада вуза',      'Зачёт между группами. Сентябрьский тур: золото у М-103.', 'Вт 18:30, зал 201 — уточняется', 1),
-  ('basket3x3',  'Баскетбол 3×3',    '🏀', '1 место УниверЛиги',    'Победители областной Универсиады 2026, лучший игрок — Коржов Евгений.', 'Чт 20:00, спортзал — уточняется', 2),
-  ('volleyball', 'Волейбол',         '🏐', 'Финалист сезона 24/25', 'Спартакиада вуза: две ветки — основная и финальная.', 'Пн 19:00, зал 102 — уточняется', 3),
-  ('fidgetal',   'Фиджитал-спорт',   '🎮', 'Турнир «Баскетбол»',    'Спорт и цифровые технологии — начинаем новые дисциплины.', 'формат уточняется', 4),
-  ('darts',      'Дартс',            '🎯', 'Чемпионат 24/25',       'Точный на прицеле? Клуб держит чемпионат каждый сезон.', 'по расписанию', 5),
-  ('cross',      'Кросс',            '🏃', 'УниверЛига',            'Команда из 12 человек — 4 место в командном зачёте кросса Универсиады.', 'сб 10:00, стадион — уточняется', 6);
+  ('football',   'Мини-футбол',      'football',   'Спартакиада вуза',      'Зачёт между группами. Сентябрьский тур: золото у М-103.', 'Вт 18:30, зал 201 — уточняется', 1),
+  ('basket3x3',  'Баскетбол 3×3',    'basketball', '1 место УниверЛиги',    'Победители областной Универсиады 2026, лучший игрок — Коржов Евгений.', 'Чт 20:00, спортзал — уточняется', 2),
+  ('volleyball', 'Волейбол',         'volleyball', 'Финалист сезона 24/25', 'Спартакиада вуза: две ветки — основная и финальная.', 'Пн 19:00, зал 102 — уточняется', 3),
+  ('fidgetal',   'Фиджитал-спорт',   'gamepad',    'Турнир «Баскетбол»',    'Спорт и цифровые технологии — начинаем новые дисциплины.', 'Пт 17:30, формат уточняется', 4),
+  ('darts',      'Дартс',            'target',     'Чемпионат 24/25',       'Точный на прицеле? Клуб держит чемпионат каждый сезон.', 'Ср 18:00, по расписанию', 5),
+  ('cross',      'Кросс',            'runner',     'УниверЛига',            'Команда из 12 человек — 4 место в командном зачёте кросса Универсиады.', 'Сб 10:00, стадион — уточняется', 6);
+
+INSERT INTO trainings (day_of_week, time_slot, discipline, place, coach, note, sort) VALUES
+  ('Понедельник', '19:00 – 20:30', 'Волейбол',       'Спортзал ЮУТУ, зал 102',        'Сборная и общая секция', 'время уточняется', 1),
+  ('Вторник',     '18:30 – 20:00', 'Мини-футбол',    'Площадка ЮУТУ, зал 201',        'Общая секция',           'время уточняется', 2),
+  ('Среда',       '18:00 – 19:30', 'Дартс',          'Комсомольский пр., 113а',       'Открытая секция',        'по расписанию клуба', 3),
+  ('Четверг',     '20:00 – 21:30', 'Баскетбол 3×3',  'Спортзал ЮУТУ',                 'Сборная ЮУТУ',           'время уточняется', 4),
+  ('Пятница',     '17:30 – 19:00', 'Фиджитал-спорт', 'Киберкласс и спортзал ЮУТУ',    'Игровые составы',        'формат уточняется', 5),
+  ('Суббота',     '10:00 – 11:30', 'Кросс',          'Городской стадион / лыжная база','Команда УниверЛиги',    'по погоде, уточняется', 6);
 
 INSERT INTO events (title, discipline, event_date, place, status, result, sort) VALUES
   ('Кросс Универсиады',                      'кросс',      '29.09.2026', 'городская лыжная база, Челябинск', 'done', '4 место командой (12 человек)', 1),
@@ -129,3 +177,15 @@ INSERT INTO news (date, category, title, body, image, sort) VALUES
   ('01.10.2026', 'спорт клуба', 'Студенческий спорт Южного Урала: итоги и новые цели', 'Совещание РССС в УралГУФК: клуб «Хаски» — о перспективах регионального студенческого спорта.', 'Баннер_обложка_ВК.jpg', 1),
   ('02.10.2026', 'мини-футбол', 'Спартакиада: золото у М-103',   '30 сентября на площадке ЮУТУ прошли соревнования внутренней спартакиады по мини-футболу.', 'Баннер_обложка_ВК.jpg', 2),
   ('28.09.2026', 'баскетбол',   'ЮУТУ — победители турнира 3×3 Универсиады', 'Наши юноши первые; лучший игрок турнира — Коржов Евгений.', 'Баннер_обложка_ВК.jpg', 3);
+
+INSERT INTO leaders (slug, name, role, initials, photo, sort) VALUES
+  ('vasiliev',    'Сергей Александрович Васильев',   'Руководитель студенческого спортивного клуба «Хаски»', 'СВ', '', 1),
+  ('komissarova', 'Снежана Андреевна Комиссарова',   'Специалист отдела по воспитательной работе и молодёжной политике ЮУТУ', 'СК', '', 2);
+
+INSERT INTO partners (slug, name, category, icon, description, url, sort) VALUES
+  ('inueco',     'Южно-Уральский технологический университет', 'Базовый вуз клуба',     'university', 'Родной университет ССК «Хаски»: спортивная инфраструктура, поддержка сборных команд и проведение внутренней спартакиады с 2012 года.', 'https://www.inueco.ru/', 1),
+  ('rsss',       'Российский студенческий спортивный союз',    'Федеральный партнёр',   'globe',      'Всероссийская организация студенческого спорта: региональные совещания, календари Универсиад и развитие клубного движения Южного Урала.', 'https://studsport.ru/', 2),
+  ('assk',       'АССК России',                                'Ассоциация клубов',     'trophy',     'Ассоциация студенческих спортивных клубов России: образовательные проекты, всероссийские фестивали и номинация «Спортивное сообщество года».', 'https://asskr.ru/', 3),
+  ('univerliga', 'Проект «УниверЛига Регионов»',               'Региональная лига',     'medal',      'Соревновательная площадка студенческих сборных региона по баскетболу 3×3, лёгкоатлетическому кроссу, волейболу и командным видам спорта.', 'https://vk.ru/ssc_husky_official', 4),
+  ('urk',        'Уральский региональный колледж',             'Образовательный партнёр','handshake', 'Партнёр по совместным турнирам, товарищеским матчам и развитию молодёжной спортивной среды в Челябинске.', 'https://urk74.ru/', 5),
+  ('tankograd',  'АСБ «Танкоград»',                            'Медиа и трансляции',    'video',      'Освещение студенческих баскетбольных турниров Челябинска, прямые эфиры матчей и медиаподдержка игр сборной клуба.', 'https://vk.ru/asb.tankograd', 6);

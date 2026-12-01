@@ -16,13 +16,34 @@ DATABASE = "data/haski.db"
 def get_db():
     """Подключение «на запрос»: в g, чтобы переиспользовать."""
     if "db" not in g:
+        path = os.path.join(current_app.instance_path, DATABASE)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        need_init = not os.path.exists(path)
         g.db = sqlite3.connect(
-            os.path.join(current_app.instance_path, DATABASE),
+            path,
             detect_types=sqlite3.PARSE_DECLTYPES,
         )
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
+        if need_init:
+            _seed_db(g.db, current_app.root_path)
     return g.db
+
+
+def _seed_db(db, root_path):
+    with open(os.path.join(root_path, "schema.sql"), "rb") as f:
+        db.executescript(f.read().decode("utf-8"))
+    db.execute(
+        "INSERT INTO admins (username, password_hash, role, display_name)"
+        " VALUES (?, ?, ?, ?)",
+        ("admin", generate_password_hash("haski-demo-2026"), "admin", "Главный администратор"),
+    )
+    db.execute(
+        "INSERT INTO admins (username, password_hash, role, display_name)"
+        " VALUES (?, ?, ?, ?)",
+        ("editor", generate_password_hash("haski-editor-2026"), "editor", "Редактор расписания"),
+    )
+    db.commit()
 
 
 def close_db(e=None):
@@ -32,22 +53,13 @@ def close_db(e=None):
 
 
 def init_db():
-    """Создаёт БД из schema.sql + администратора мини-админки."""
+    """Создаёт БД из schema.sql + учётные записи админа и редактора."""
     app = current_app._get_current_object()
     path = os.path.join(app.instance_path, DATABASE)
     os.makedirs(os.path.dirname(path), exist_ok=True)
 
     db = get_db()
-
-    with open(os.path.join(app.root_path, "schema.sql"), "rb") as f:
-        db.executescript(f.read().decode("utf-8"))
-
-    # Администратор для мини-админки (Фаза 2): демо-доступ для жюри.
-    db.execute(
-        "INSERT INTO admins (username, password_hash) VALUES (?, ?)",
-        ("admin", generate_password_hash("haski-demo-2026")),
-    )
-    db.commit()
+    _seed_db(db, app.root_path)
     click.echo(f"БД инициализирована: {path}")
 
 
