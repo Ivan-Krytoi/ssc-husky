@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Результаты — {{ config.TITLE_SUFFIX }}{% endblock %}
 
 {% block content %}
@@ -10,7 +11,9 @@
       <p class="section__lead">Честные цифры из протоколов клуба. Очки внутреннего зачёта — пометка «[уточняется]», пока не свёрены протоколы.</p>
     </div>
 
-    <span class="badge badge--win" style="font-size: 14px; padding: 8px 14px">🏅 1 место — баскетбол 3×3, областная Универсиада 2026</span>
+    <span class="badge badge--win" style="font-size: 14px; padding: 8px 14px">
+      {{ icon('medal', 'svg-icon svg-inline') }} 1 место — баскетбол 3×3, областная Универсиада 2026
+    </span>
 
     <!-- Счётчики клуба -->
     <ul class="stats" style="margin-top: var(--sp-24)">

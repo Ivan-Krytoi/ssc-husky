@@ -1,25 +1,90 @@
 {% extends "base.html" %}
-{% block title %}Календарь — {{ config.TITLE_SUFFIX }}{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}Календарь и расписание — {{ config.TITLE_SUFFIX }}{% endblock %}
 
 {% block content %}
-<section class="section reveal" aria-labelledby="cal-title">
+<!-- ============ Еженедельное расписание тренировок ============ -->
+<section class="section reveal" aria-labelledby="trainings-title">
+  <div class="container">
+    <div class="schedule-top">
+      <div class="section__head" style="margin-bottom: 0">
+        <p class="overline">Раздел · Календарь и расписание</p>
+        <h1 id="trainings-title">Расписание тренировок клуба</h1>
+        <p class="section__lead">Еженедельная сетка занятий секций и сборных ССК «Хаски». Актуальные слоты поддерживаются администратором и тренерами клуба.</p>
+      </div>
+      <div class="schedule-top__actions">
+        <a class="btn btn--secondary" href="{{ url_for('admin.dashboard') }}" id="editScheduleLink">
+          {{ icon('form', 'svg-icon svg-inline') }}
+          <span>{% if is_editor %}Редактировать расписание{% else %}Вход для редакторов{% endif %}</span>
+        </a>
+      </div>
+    </div>
+
+    {% if training_disciplines %}
+    <div class="chips" data-filter-group data-filter-target="#trainingsBody" role="group" aria-label="Фильтр тренировок по дисциплине" style="margin-block: var(--sp-24) var(--sp-16)" id="trainingFilters">
+      <button class="chip chip--active" type="button" data-filter="all">Все секции</button>
+      {% for disc in training_disciplines %}
+      <button class="chip" type="button" data-filter="{{ disc }}">{{ disc }}</button>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="table-wrap" id="trainingsWrap" style="margin-top: var(--sp-16)">
+      <table class="table schedule-table">
+        <caption>Еженедельное расписание секций и тренировок ССК «Хаски»</caption>
+        <thead>
+          <tr>
+            <th scope="col">День недели</th>
+            <th scope="col">Время</th>
+            <th scope="col">Дисциплина</th>
+            <th scope="col">Место проведения</th>
+            <th scope="col">Группа / Тренер</th>
+            <th scope="col">Статус / Примечание</th>
+          </tr>
+        </thead>
+        <tbody id="trainingsBody">
+          {% for t in trainings %}
+          <tr data-status="{{ t.discipline }}">
+            <td><b class="schedule-day">{{ t.day_of_week }}</b></td>
+            <td class="schedule-time">{{ icon('clock', 'svg-icon svg-inline') }} {{ t.time_slot }}</td>
+            <td><span class="badge">{{ t.discipline }}</span></td>
+            <td>{{ icon('pin', 'svg-icon svg-inline') }} {{ t.place }}</td>
+            <td>{{ t.coach or '—' }}</td>
+            <td>
+              {% if t.note %}
+                <span class="schedule-note">{{ t.note }}</span>
+              {% else %}
+                <span class="badge badge--win">по расписанию</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6">Расписание формируется — следите за обновлениями или уточните в сообществе клуба.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Турниры и события сезона ============ -->
+<section class="section reveal" aria-labelledby="cal-title" style="padding-top: 0">
   <div class="container">
     <div class="section__head">
-      <p class="overline">Раздел · Календарь</p>
-      <h1 id="cal-title">Тренировки и события сезона</h1>
+      <h2 id="cal-title">Турниры и события сезона</h2>
       <p class="section__lead">Спартакиада вуза, Универсиада и внутренние туры. Даты обновляются по протоколам клуба — у событий без даты стоит пометка «уточняется».</p>
     </div>
 
-    <!-- Фильтры: статус (вся/будущие/прошедшие) — JS в app.js -->
-    <div class="chips" data-filter-group role="group" aria-label="Фильтр событий по статусу" style="margin-bottom: var(--sp-16)">
+    <div class="chips" data-filter-group data-filter-target="#eventsList" role="group" aria-label="Фильтр событий по статусу" style="margin-bottom: var(--sp-16)">
       <button class="chip chip--active" type="button" data-filter="all">Все события</button>
       <button class="chip" type="button" data-filter="done">Состоялись</button>
       <button class="chip" type="button" data-filter="soon">Скоро</button>
       <button class="chip" type="button" data-filter="tbd">Дата уточняется</button>
     </div>
 
-    {% if events %}
-    <ul class="events">
+    <ul class="events" id="eventsList">
       {% for e in events %}
       <li class="event" data-status="{{ e.status }}">
         <div class="event__day"{% if not e.event_date %} aria-hidden="true"{% endif %}>
@@ -27,7 +92,7 @@
           <span class="event__month">{{ e.event_date.split('.')[1] if e.event_date else 'уточняется' }}</span>
         </div>
         <div class="event__body">
-          <h2 style="font-size: var(--fs-h3)">{{ e.title }}</h2>
+          <h3 style="font-size: var(--fs-h3); margin-bottom: var(--sp-4)">{{ e.title }}</h3>
           <p class="event__meta">{{ e.discipline }}{% if e.place %} · {{ e.place }}{% endif %}</p>
           {% if e.result %}<p class="event__meta"><b>{{ e.result }}</b></p>{% endif %}
         </div>
@@ -35,16 +100,23 @@
         {% elif e.status == 'soon' %}<span class="badge badge--live">скоро</span>
         {% else %}<span class="badge badge--warn">дата уточняется</span>{% endif %}
       </li>
+      {% else %}
+      <li class="event">
+        <div class="event__body">
+          <p class="section__lead" style="margin:0">События скоро появятся — подпишись на <a href="https://vk.ru/ssc_husky_official" rel="noopener">VK клуба</a>, чтобы не пропустить старт.</p>
+        </div>
+      </li>
       {% endfor %}
     </ul>
-    {% else %}
-    <p class="section__lead">События скоро появятся — подпишись на <a href="https://vk.ru/ssc_husky_official" rel="noopener">VK клуба</a>, чтобы не пропустить старт.</p>
-    {% endif %}
 
-    <p style="margin-top: var(--sp-24)">
+    <p style="margin-top: var(--sp-24); display: flex; flex-wrap: wrap; gap: var(--sp-12)">
       <a class="btn btn--primary" href="{{ url_for('forms.join') }}">Записаться на пробное занятие</a>
-      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" rel="noopener">Мы в ВКонтакте</a>
+      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" rel="noopener">Мы в ВКонтакте <span class="arrow" aria-hidden="true">→</span></a>
     </p>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=1) }}"></script>
 {% endblock %}

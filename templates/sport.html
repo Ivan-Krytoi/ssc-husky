@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Спорт — {{ config.TITLE_SUFFIX }}{% endblock %}
 
 {% block content %}
@@ -9,18 +10,24 @@
       <h1 id="sport-title">Шесть направлений спорта</h1>
       <p class="section__lead">Зачёт между группами, сборные вуза, Универсиада и УниверЛига. Внутри каждой дисциплины — расписание и кнопка записи.</p>
     </div>
-    <div class="cards">
+    <div class="cards" id="sportCards">
       {% for d in disciplines %}
-      <div class="card">
-        <span class="card__icon" aria-hidden="true">{{ d.icon }}</span>
+      <div class="card" data-discipline-slug="{{ d.slug }}">
+        <span class="card__icon" aria-hidden="true">{{ icon(d.icon) }}</span>
         <h2 class="card__title" style="font-size: var(--fs-h3)">{{ d.name }}</h2>
         <span class="badge">{{ d.badge }}</span>
         <p>{{ d.description }}</p>
-        <span class="card__footer"><span>{{ d.schedule_note }}</span></span>
+        <span class="card__footer">
+          <span class="card__schedule-note" data-schedule-note>{{ icon('clock', 'svg-icon svg-inline') }} <span>{{ d.schedule_note }}</span></span>
+        </span>
         <a class="btn btn--secondary" href="{{ url_for('forms.join') }}">Записаться</a>
       </div>
       {% endfor %}
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=1) }}"></script>
 {% endblock %}

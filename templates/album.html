@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Альбом — {{ config.TITLE_SUFFIX }}{% endblock %}
 {% block description %}Лучшие фотографии ССК «Хаски»: имиджевая фотосессия, спартакиада, волейбол, мини-футбол, настольный теннис, фиджитал-турнир, дартс и кросс. Полный архив (435+) — во ВКонтакте{% endblock %}
 
@@ -45,7 +46,7 @@
         <button class="photo-card__zoom" type="button" aria-label="Открыть фото: {{ p.title }}">
           <img src="{{ url_for('static', filename='assets/album/' + p.file) }}" loading="lazy"
                alt="{{ p.alt }}" width="1200" height="813">
-          <span class="photo-card__plus" aria-hidden="true">+</span>
+          <span class="photo-card__plus" aria-hidden="true">{{ icon('plus') }}</span>
         </button>
         <figcaption class="photo-card__cap">
           <span class="badge badge--live">{{ p.cat_name }}</span>
@@ -77,9 +78,9 @@
       <span class="lightbox__num" id="lbNum"></span>
     </figcaption>
   </figure>
-  <button class="lightbox__btn lightbox__btn--close" type="button" id="lbClose" aria-label="Закрыть просмотр (Esc)">✕</button>
-  <button class="lightbox__btn lightbox__btn--prev" type="button" id="lbPrev" aria-label="Предыдущее фото (←)">‹</button>
-  <button class="lightbox__btn lightbox__btn--next" type="button" id="lbNext" aria-label="Следующее фото (→)">›</button>
+  <button class="lightbox__btn lightbox__btn--close" type="button" id="lbClose" aria-label="Закрыть просмотр (Esc)">{{ icon('close') }}</button>
+  <button class="lightbox__btn lightbox__btn--prev" type="button" id="lbPrev" aria-label="Предыдущее фото (←)">{{ icon('chevron-left') }}</button>
+  <button class="lightbox__btn lightbox__btn--next" type="button" id="lbNext" aria-label="Следующее фото (→)">{{ icon('chevron-right') }}</button>
 </div>
 
 <script src="{{ url_for('static', filename='js/album.js', v=1) }}"></script>

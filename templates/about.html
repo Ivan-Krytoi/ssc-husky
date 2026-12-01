@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}О клубе — {{ config.TITLE_SUFFIX }}{% endblock %}
 
 {% block content %}
@@ -35,22 +36,37 @@
 <section class="section reveal" aria-labelledby="people-title">
   <div class="container">
     <div class="section__head">
-      <h2 id="people-title">Руководство</h2>
+      <h2 id="people-title">Руководство клуба</h2>
       <span class="badge badge--uni">участник номинации «Спортивное сообщество года»</span>
     </div>
-    <div class="cards">
-      <div class="card">
-        <span class="card__icon" aria-hidden="true">👤</span>
-        <h3>Сергей Александрович Васильев</h3>
-        <p>Руководитель клуба. <span class="badge badge--warn">фото уточняется</span></p>
-      </div>
-      <div class="card">
-        <span class="card__icon" aria-hidden="true">👤</span>
-        <h3>Снежана Андреевна Комиссарова</h3>
-        <p>Специалист отдела по воспитательной работе и молодёжной политике.</p>
-      </div>
+    <div class="leaders-grid" id="leadersGrid">
+      {% for leader in leaders %}
+      <article class="card leader-card" data-leader-slug="{{ leader.slug }}">
+        <div class="leader-card__media">
+          {% if leader.photo_url %}
+          <img class="leader-card__photo" src="{{ leader.photo_url }}" alt="Фотография: {{ leader.name }}" width="280" height="320" loading="lazy">
+          {% else %}
+          <div class="leader-card__placeholder" aria-hidden="true">
+            {{ icon('user', 'svg-icon leader-card__placeholder-icon') }}
+            <span class="leader-card__initials">{{ leader.initials }}</span>
+          </div>
+          {% endif %}
+        </div>
+        <div class="leader-card__info">
+          <span class="badge">Руководство ССК «Хаски»</span>
+          <h3>{{ leader.name }}</h3>
+          <p>{{ leader.role }}</p>
+        </div>
+      </article>
+      {% endfor %}
     </div>
-    <p class="section__lead" style="margin-top: var(--sp-24)">Партнёры и среда: РССС, проект «УниверЛига Регионов», Уральский региональный колледж.</p>
+    <div class="about-partners-bar">
+      <div>
+        <strong>Партнёры и среда клуба</strong>
+        <p class="section__lead" style="margin: var(--sp-4) 0 0">ЮУТУ, РССС, АССК России, проект «УниверЛига Регионов», Уральский региональный колледж и АСБ «Танкоград».</p>
+      </div>
+      <a class="btn btn--secondary" href="{{ url_for('pages.partners') }}">Раздел «Партнёры» <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
   </div>
 </section>
 
@@ -69,4 +85,8 @@
     <p style="margin-top: var(--sp-24)"><a class="btn btn--primary" href="{{ url_for('forms.join') }}">Хочу в «Хаски» — записаться</a></p>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=1) }}"></script>
 {% endblock %}

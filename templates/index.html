@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block body_class %}js{% endblock %}
-{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home-cards.css', v=5) }}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home-cards.css', v=6) }}">{% endblock %}
 
 {% block content %}
 <!-- ============ ПРОЛЁТ КАРТОЧЕК ============ -->
@@ -11,7 +12,7 @@
     <article class="fcard" style="--i:0">
       <a class="fcard__panel" href="{{ url_for('pages.about') }}">
         <span class="fcard__num" aria-hidden="true">01</span>
-        <span class="fcard__mark" aria-hidden="true">🐾</span>
+        <span class="fcard__mark" aria-hidden="true">{{ icon('paw', 'svg-icon svg-watermark') }}</span>
         <header class="fcard__head">
           <p class="overline">Главная · ССК «Хаски»</p>
           <span class="badge badge--uni">с 2012 года</span>
@@ -27,7 +28,7 @@
         </div>
         <footer class="fcard__foot">
           <span class="btn btn--primary" aria-hidden="true">Открыть раздел «О клубе» <span class="arrow">→</span></span>
-          <span class="fcard__foot-hint">миссия · история · команда</span>
+          <span class="fcard__foot-hint">миссия · история · руководство</span>
         </footer>
       </a>
     </article>
@@ -36,7 +37,7 @@
     <article class="fcard" style="--i:1">
       <a class="fcard__panel" href="{{ url_for('pages.sport') }}">
         <span class="fcard__num" aria-hidden="true">02</span>
-        <span class="fcard__mark" aria-hidden="true">🏀</span>
+        <span class="fcard__mark" aria-hidden="true">{{ icon('basketball', 'svg-icon svg-watermark') }}</span>
         <header class="fcard__head">
           <p class="overline">Раздел · Спорт</p>
           <span class="badge badge--win">1 место · 3×3 Универсиада</span>
@@ -45,7 +46,7 @@
         <p class="fcard__lead">Мини-футбол, баскетбол 3×3, волейбол, фиджитал-спорт, дартс и кросс — выбирай своё. Внутри каждого: расписание, состав и запись.</p>
         <div class="fcard__body">
           <div class="fcard__chips">
-            {% for d in disciplines %}<span class="chip">{{ d.icon }} {{ d.name }}</span>{% endfor %}
+            {% for d in disciplines %}<span class="chip">{{ icon(d.icon, 'svg-icon svg-inline') }} {{ d.name }}</span>{% endfor %}
           </div>
           <ul class="fcard__facts">
             <li class="fcard__fact"><b>1 место</b> баскетбол 3×3, областная Универсиада 2026</li>
@@ -64,13 +65,13 @@
     <article class="fcard" style="--i:2">
       <a class="fcard__panel" href="{{ url_for('pages.schedule') }}">
         <span class="fcard__num" aria-hidden="true">03</span>
-        <span class="fcard__mark" aria-hidden="true">📅</span>
+        <span class="fcard__mark" aria-hidden="true">{{ icon('calendar', 'svg-icon svg-watermark') }}</span>
         <header class="fcard__head">
           <p class="overline">Раздел · Календарь</p>
-          <span class="badge badge--warn">даты уточняются</span>
+          <span class="badge badge--live">живое расписание</span>
         </header>
         <h2 class="fcard__title">Тренировки и события сезона</h2>
-        <p class="fcard__lead">Спартакиада вуза, Универсиада и внутренние туры. Даты обновляются по протоколам клуба.</p>
+        <p class="fcard__lead">Еженедельная сетка секций, Спартакиада вуза и Универсиада. Расписание обновляется организаторами клуба.</p>
         <div class="fcard__body">
           <ul class="fcard__facts">
             {% for e in events %}
@@ -80,7 +81,7 @@
         </div>
         <footer class="fcard__foot">
           <span class="btn btn--primary" aria-hidden="true">Весь календарь <span class="arrow">→</span></span>
-          <span class="fcard__foot-hint">фильтры по спорту и статусу</span>
+          <span class="fcard__foot-hint">расписание секций и фильтры</span>
         </footer>
       </a>
     </article>
@@ -89,7 +90,7 @@
     <article class="fcard" style="--i:3">
       <a class="fcard__panel" href="{{ url_for('pages.results') }}">
         <span class="fcard__num" aria-hidden="true">04</span>
-        <span class="fcard__mark" aria-hidden="true">🏆</span>
+        <span class="fcard__mark" aria-hidden="true">{{ icon('trophy', 'svg-icon svg-watermark') }}</span>
         <header class="fcard__head">
           <p class="overline">Раздел · Результаты</p>
           <span class="badge badge--win">обновлено {{ medals[0].updated_at if medals else '—' }}</span>
@@ -115,7 +116,7 @@
     <article class="fcard" style="--i:4">
       <a class="fcard__panel fcard__panel--accent" href="{{ url_for('forms.join') }}">
         <span class="fcard__num" aria-hidden="true">05</span>
-        <span class="fcard__mark" aria-hidden="true">📝</span>
+        <span class="fcard__mark" aria-hidden="true">{{ icon('form', 'svg-icon svg-watermark') }}</span>
         <header class="fcard__head">
           <p class="overline">Раздел · Запись</p>
           <span class="badge">бесплатное пробное</span>
@@ -147,7 +148,7 @@
     <article class="fcard" style="--i:5">
       <a class="fcard__panel" href="{{ url_for('pages.news') }}">
         <span class="fcard__num" aria-hidden="true">06</span>
-        <span class="fcard__mark" aria-hidden="true">📷</span>
+        <span class="fcard__mark" aria-hidden="true">{{ icon('camera', 'svg-icon svg-watermark') }}</span>
         <header class="fcard__head">
           <p class="overline">Раздел · Новости и медиа</p>
           <span class="badge badge--live">свежее в ВК</span>
@@ -171,7 +172,10 @@
 
   <!-- Управление пролётом -->
   <div class="deck__ui">
-    <button id="flightPause" class="icon-btn" type="button" aria-pressed="false" title="Остановить полёт"><span id="flightGlyph" aria-hidden="true">⏸</span><span class="visually-hidden" id="flightLabel">Остановить полёт карточек</span></button>
+    <button id="flightPause" class="icon-btn" type="button" aria-pressed="false" title="Остановить полёт">
+      <span id="flightGlyph" aria-hidden="true">{{ icon('pause') }}</span>
+      <span class="visually-hidden" id="flightLabel">Остановить полёт карточек</span>
+    </button>
     <a class="btn btn--ghost" href="#sections">К разделам <span class="arrow" aria-hidden="true">↓</span></a>
   </div>
 </section>
@@ -184,12 +188,14 @@
       <p class="section__lead">Тот же набор «стаи» — обычным списком: если хочется без полёта.</p>
     </div>
     <ul class="tiles">
-      <li><a class="tile" href="{{ url_for('pages.about') }}"><span class="tile__icon" aria-hidden="true">🐾</span><span>О клубе<span class="tile__hint">миссия, история, команда</span></span></a></li>
-      <li><a class="tile" href="{{ url_for('pages.sport') }}"><span class="tile__icon" aria-hidden="true">🏀</span><span>Спорт<span class="tile__hint">6 дисциплин клуба</span></span></a></li>
-      <li><a class="tile" href="{{ url_for('pages.schedule') }}"><span class="tile__icon" aria-hidden="true">📅</span><span>Календарь<span class="tile__hint">тренировки и события</span></span></a></li>
-      <li><a class="tile" href="{{ url_for('pages.results') }}"><span class="tile__icon" aria-hidden="true">🏆</span><span>Результаты<span class="tile__hint">таблицы и медали</span></span></a></li>
-      <li><a class="tile" href="{{ url_for('forms.join') }}"><span class="tile__icon" aria-hidden="true">📝</span><span>Как записаться<span class="tile__hint">форма и FAQ новичка</span></span></a></li>
-      <li><a class="tile" href="{{ url_for('pages.news') }}"><span class="tile__icon" aria-hidden="true">📷</span><span>Новости и медиа<span class="tile__hint">лента, фото, трансляции</span></span></a></li>
+      <li><a class="tile" href="{{ url_for('pages.about') }}"><span class="tile__icon" aria-hidden="true">{{ icon('paw') }}</span><span>О клубе<span class="tile__hint">миссия, история, руководство</span></span></a></li>
+      <li><a class="tile" href="{{ url_for('pages.sport') }}"><span class="tile__icon" aria-hidden="true">{{ icon('basketball') }}</span><span>Спорт<span class="tile__hint">6 дисциплин клуба</span></span></a></li>
+      <li><a class="tile" href="{{ url_for('pages.schedule') }}"><span class="tile__icon" aria-hidden="true">{{ icon('calendar') }}</span><span>Календарь<span class="tile__hint">расписание и события</span></span></a></li>
+      <li><a class="tile" href="{{ url_for('pages.results') }}"><span class="tile__icon" aria-hidden="true">{{ icon('trophy') }}</span><span>Результаты<span class="tile__hint">таблицы и медали</span></span></a></li>
+      <li><a class="tile" href="{{ url_for('pages.album') }}"><span class="tile__icon" aria-hidden="true">{{ icon('camera') }}</span><span>Альбом<span class="tile__hint">лучшие кадры клуба</span></span></a></li>
+      <li><a class="tile" href="{{ url_for('pages.partners') }}"><span class="tile__icon" aria-hidden="true">{{ icon('handshake') }}</span><span>Партнёры<span class="tile__hint">вуз, союзы и лиги</span></span></a></li>
+      <li><a class="tile" href="{{ url_for('pages.news') }}"><span class="tile__icon" aria-hidden="true">{{ icon('video') }}</span><span>Новости и медиа<span class="tile__hint">лента и трансляции</span></span></a></li>
+      <li><a class="tile tile--accent" href="{{ url_for('forms.join') }}"><span class="tile__icon" aria-hidden="true">{{ icon('form') }}</span><span>Как записаться<span class="tile__hint">форма и FAQ новичка</span></span></a></li>
     </ul>
   </div>
 </section>

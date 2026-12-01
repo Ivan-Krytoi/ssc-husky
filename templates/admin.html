@@ -1,0 +1,438 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Управление расписанием — {{ config.TITLE_SUFFIX }}{% endblock %}
+
+{% block content %}
+<section class="section" aria-labelledby="admin-title">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, msg in messages %}
+        <div class="notice {% if category == 'error' %}notice--error{% endif %}" role="alert">
+          {{ msg }}
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div id="cloudAdminMount" hidden></div>
+
+    <div id="flaskAdminRoot">
+    {% if not current_user %}
+      <div class="admin-auth-card card">
+        <div class="section__head" style="margin-bottom: var(--sp-16)">
+          <p class="overline">Закрытый раздел · Организаторы клуба</p>
+          <h1 id="admin-title" style="font-size: var(--fs-h2)">Вход в управление расписанием</h1>
+          <p class="section__lead">Войдите под учётной записью администратора или редактора, которому выдан доступ.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('admin.login') }}" class="admin-login-form">
+          <div class="field">
+            <label for="adm-user">Логин</label>
+            <input class="input" id="adm-user" name="username" type="text" required autocomplete="username" placeholder="admin или editor">
+          </div>
+          <div class="field">
+            <label for="adm-pass">Пароль</label>
+            <input class="input" id="adm-pass" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+          </div>
+          <button class="btn btn--primary" type="submit">{{ icon('lock', 'svg-icon svg-inline') }} Войти в панель</button>
+        </form>
+
+        <p class="field__hint" style="margin-top: var(--sp-16); margin-bottom: 0">
+          Демо-доступ для проверки жюри: <code>admin</code> / <code>haski-demo-2026</code> (полный доступ + управление редакторами) или <code>editor</code> / <code>haski-editor-2026</code> (редактор расписания).
+        </p>
+      </div>
+    {% else %}
+      <div class="admin-topbar">
+        <div>
+          <p class="overline" style="margin-bottom: var(--sp-4)">Панель управления · ССК «Хаски»</p>
+          <h1 id="admin-title" style="font-size: var(--fs-h2); margin-bottom: var(--sp-4)">Редактирование расписания и контента</h1>
+          <p class="field__hint" style="margin: 0">
+            Вы вошли как <b>{{ current_user.display_name or current_user.username }}</b>
+            <span class="badge {% if current_user.role == 'admin' %}badge--uni{% endif %}" style="margin-left: var(--sp-8)">
+              {{ 'Администратор' if current_user.role == 'admin' else 'Редактор расписания' }}
+            </span>
+          </p>
+        </div>
+        <div class="admin-topbar__actions">
+          <a class="btn btn--secondary" href="{{ url_for('pages.schedule') }}">Открыть календарь →</a>
+          <form method="post" action="{{ url_for('admin.logout') }}" style="margin: 0">
+            <button class="btn btn--danger" type="submit">Выйти</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Вкладки админ-панели -->
+      <nav class="chips admin-tabs" aria-label="Разделы панели управления">
+        <a class="chip {% if active_tab == 'trainings' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='trainings') }}">
+          {{ icon('clock', 'svg-icon svg-inline') }} Расписание секций ({{ trainings|length }})
+        </a>
+        <a class="chip {% if active_tab == 'events' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='events') }}">
+          {{ icon('calendar', 'svg-icon svg-inline') }} События и турниры ({{ events|length }})
+        </a>
+        <a class="chip {% if active_tab == 'leaders' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='leaders') }}">
+          {{ icon('user', 'svg-icon svg-inline') }} Фото руководителей
+        </a>
+        <a class="chip {% if active_tab == 'applications' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='applications') }}">
+          {{ icon('form', 'svg-icon svg-inline') }} Заявки ({{ applications|length }})
+        </a>
+        {% if current_user.role == 'admin' %}
+        <a class="chip {% if active_tab == 'access' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='access') }}">
+          {{ icon('shield', 'svg-icon svg-inline') }} Права доступа ({{ users|length }})
+        </a>
+        {% endif %}
+      </nav>
+
+      {% if active_tab == 'trainings' %}
+      <!-- ============ 1. РАСПИСАНИЕ ТРЕНИРОВОК ============ -->
+      <div class="card admin-panel">
+        <h2 style="font-size: var(--fs-h3)">Добавить тренировку в расписание</h2>
+        <form method="post" action="{{ url_for('admin.add_training') }}" class="admin-grid-form">
+          <div class="field">
+            <label for="nt-day">День недели</label>
+            <select class="select" id="nt-day" name="day_of_week" required>
+              {% for d in days %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="nt-time">Время</label>
+            <input class="input" id="nt-time" name="time_slot" type="text" required placeholder="18:30 – 20:00">
+          </div>
+          <div class="field">
+            <label for="nt-disc">Дисциплина</label>
+            <input class="input" id="nt-disc" name="discipline" type="text" required placeholder="Мини-футбол" list="discSuggestions">
+            <datalist id="discSuggestions">
+              {% for d in disciplines %}<option value="{{ d.name }}">{% endfor %}
+            </datalist>
+          </div>
+          <div class="field">
+            <label for="nt-place">Зал / площадка</label>
+            <input class="input" id="nt-place" name="place" type="text" required placeholder="Спортзал ЮУТУ, зал 201">
+          </div>
+          <div class="field">
+            <label for="nt-coach">Группа / тренер</label>
+            <input class="input" id="nt-coach" name="coach" type="text" placeholder="Общая секция / сборная">
+          </div>
+          <div class="field">
+            <label for="nt-note">Пометка</label>
+            <input class="input" id="nt-note" name="note" type="text" placeholder="например: по расписанию">
+          </div>
+          <div class="field">
+            <label for="nt-sort">Порядок</label>
+            <input class="input" id="nt-sort" name="sort" type="number" value="{{ (trainings|length) + 1 }}">
+          </div>
+          <div class="field admin-grid-form__submit">
+            <button class="btn btn--primary" type="submit">{{ icon('plus', 'svg-icon svg-inline') }} Добавить слот</button>
+          </div>
+        </form>
+      </div>
+
+      <h2 style="font-size: var(--fs-h3); margin-top: var(--sp-32)">Текущие слоты еженедельного расписания</h2>
+      <div class="admin-stack">
+        {% for t in trainings %}
+        <div class="card admin-row-card">
+          <form method="post" action="{{ url_for('admin.update_training', item_id=t.id) }}" class="admin-grid-form">
+            <div class="field">
+              <label>День недели</label>
+              <select class="select" name="day_of_week" required>
+                {% for d in days %}
+                <option value="{{ d }}" {% if d == t.day_of_week %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label>Время</label>
+              <input class="input" name="time_slot" type="text" required value="{{ t.time_slot }}">
+            </div>
+            <div class="field">
+              <label>Дисциплина</label>
+              <input class="input" name="discipline" type="text" required value="{{ t.discipline }}" list="discSuggestions">
+            </div>
+            <div class="field">
+              <label>Зал / площадка</label>
+              <input class="input" name="place" type="text" required value="{{ t.place }}">
+            </div>
+            <div class="field">
+              <label>Группа / тренер</label>
+              <input class="input" name="coach" type="text" value="{{ t.coach }}">
+            </div>
+            <div class="field">
+              <label>Пометка</label>
+              <input class="input" name="note" type="text" value="{{ t.note }}">
+            </div>
+            <div class="field">
+              <label>Порядок</label>
+              <input class="input" name="sort" type="number" value="{{ t.sort }}">
+            </div>
+            <div class="field admin-row-card__btns">
+              <button class="btn btn--primary" type="submit">{{ icon('check', 'svg-icon svg-inline') }} Сохранить</button>
+            </div>
+          </form>
+          <form method="post" action="{{ url_for('admin.delete_training', item_id=t.id) }}" class="admin-delete-inline">
+            <button class="btn btn--danger" type="submit" onclick="return confirm('Удалить этот слот расписания?')">
+              {{ icon('trash', 'svg-icon svg-inline') }} Удалить
+            </button>
+          </form>
+        </div>
+        {% else %}
+        <p class="section__lead">В расписании пока нет записей. Добавьте первую тренировку выше.</p>
+        {% endfor %}
+      </div>
+
+      <h2 style="font-size: var(--fs-h3); margin-top: var(--sp-40)">Краткое расписание на карточках раздела «Спорт»</h2>
+      <div class="admin-stack">
+        {% for d in disciplines %}
+        <form method="post" action="{{ url_for('admin.update_discipline', item_id=d.id) }}" class="card admin-disc-row">
+          <div class="admin-disc-row__title">
+            {{ icon(d.icon, 'svg-icon') }}
+            <b>{{ d.name }}</b>
+          </div>
+          <div class="field" style="margin:0; flex: 1 1 260px">
+            <label class="visually-hidden">Краткое расписание для {{ d.name }}</label>
+            <input class="input" name="schedule_note" type="text" value="{{ d.schedule_note }}" placeholder="Вт 18:30, зал 201">
+          </div>
+          <div class="field" style="margin:0; flex: 0 1 220px">
+            <label class="visually-hidden">Бейдж для {{ d.name }}</label>
+            <input class="input" name="badge" type="text" value="{{ d.badge }}" placeholder="Бейдж дисциплины">
+          </div>
+          <button class="btn btn--secondary" type="submit">Обновить</button>
+        </form>
+        {% endfor %}
+      </div>
+
+      {% elif active_tab == 'events' %}
+      <!-- ============ 2. СОБЫТИЯ И ТУРНИРЫ СЕЗОНА ============ -->
+      <div class="card admin-panel">
+        <h2 style="font-size: var(--fs-h3)">Добавить событие или турнир</h2>
+        <form method="post" action="{{ url_for('admin.add_event') }}" class="admin-grid-form">
+          <div class="field">
+            <label for="ne-title">Название события</label>
+            <input class="input" id="ne-title" name="title" type="text" required placeholder="Спартакиада · волейбол">
+          </div>
+          <div class="field">
+            <label for="ne-disc">Дисциплина</label>
+            <input class="input" id="ne-disc" name="discipline" type="text" required placeholder="волейбол">
+          </div>
+          <div class="field">
+            <label for="ne-date">Дата (ДД.ММ.ГГГГ или пусто)</label>
+            <input class="input" id="ne-date" name="event_date" type="text" placeholder="15.11.2026">
+          </div>
+          <div class="field">
+            <label for="ne-place">Место проведения</label>
+            <input class="input" id="ne-place" name="place" type="text" placeholder="Спортзал ЮУТУ">
+          </div>
+          <div class="field">
+            <label for="ne-status">Статус</label>
+            <select class="select" id="ne-status" name="status">
+              <option value="soon">Скоро (soon)</option>
+              <option value="tbd">Дата уточняется (tbd)</option>
+              <option value="done">Состоялось (done)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ne-res">Итог / результат</label>
+            <input class="input" id="ne-res" name="result" type="text" placeholder="1 место — М-103">
+          </div>
+          <div class="field">
+            <label for="ne-sort">Порядок</label>
+            <input class="input" id="ne-sort" name="sort" type="number" value="{{ (events|length) + 1 }}">
+          </div>
+          <div class="field admin-grid-form__submit">
+            <button class="btn btn--primary" type="submit">{{ icon('plus', 'svg-icon svg-inline') }} Добавить событие</button>
+          </div>
+        </form>
+      </div>
+
+      <h2 style="font-size: var(--fs-h3); margin-top: var(--sp-32)">События в календаре</h2>
+      <div class="admin-stack">
+        {% for e in events %}
+        <div class="card admin-row-card">
+          <form method="post" action="{{ url_for('admin.update_event', item_id=e.id) }}" class="admin-grid-form">
+            <div class="field">
+              <label>Название</label>
+              <input class="input" name="title" type="text" required value="{{ e.title }}">
+            </div>
+            <div class="field">
+              <label>Дисциплина</label>
+              <input class="input" name="discipline" type="text" required value="{{ e.discipline }}">
+            </div>
+            <div class="field">
+              <label>Дата (ДД.ММ.ГГГГ)</label>
+              <input class="input" name="event_date" type="text" value="{{ e.event_date or '' }}" placeholder="уточняется">
+            </div>
+            <div class="field">
+              <label>Место</label>
+              <input class="input" name="place" type="text" value="{{ e.place or '' }}">
+            </div>
+            <div class="field">
+              <label>Статус</label>
+              <select class="select" name="status">
+                <option value="soon" {% if e.status == 'soon' %}selected{% endif %}>Скоро</option>
+                <option value="tbd" {% if e.status == 'tbd' %}selected{% endif %}>Дата уточняется</option>
+                <option value="done" {% if e.status == 'done' %}selected{% endif %}>Состоялось</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Результат</label>
+              <input class="input" name="result" type="text" value="{{ e.result or '' }}">
+            </div>
+            <div class="field">
+              <label>Порядок</label>
+              <input class="input" name="sort" type="number" value="{{ e.sort }}">
+            </div>
+            <div class="field admin-row-card__btns">
+              <button class="btn btn--primary" type="submit">{{ icon('check', 'svg-icon svg-inline') }} Сохранить</button>
+            </div>
+          </form>
+          <form method="post" action="{{ url_for('admin.delete_event', item_id=e.id) }}" class="admin-delete-inline">
+            <button class="btn btn--danger" type="submit" onclick="return confirm('Удалить это событие из календаря?')">
+              {{ icon('trash', 'svg-icon svg-inline') }} Удалить
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% elif active_tab == 'leaders' %}
+      <!-- ============ 3. ФОТОГРАФИИ РУКОВОДИТЕЛЕЙ ============ -->
+      <div class="section__head">
+        <h2 style="font-size: var(--fs-h3)">Руководители клуба на странице «О клубе»</h2>
+        <p class="section__lead">Загрузите файл фотографии (JPG, PNG, WEBP) или укажите прямую ссылку на фото — карточка обновится сразу.</p>
+      </div>
+      <div class="admin-stack">
+        {% for l in leaders %}
+        <form method="post" action="{{ url_for('admin.update_leader', item_id=l.id) }}" enctype="multipart/form-data" class="card admin-leader-form">
+          <div class="admin-leader-form__preview">
+            {% if l.photo_url %}
+              <img src="{{ l.photo_url }}" alt="{{ l.name }}" width="96" height="112">
+            {% else %}
+              <div class="leader-card__placeholder leader-card__placeholder--sm">{{ l.initials }}</div>
+            {% endif %}
+          </div>
+          <div class="admin-grid-form" style="flex: 1">
+            <div class="field">
+              <label>ФИО руководителя</label>
+              <input class="input" name="name" type="text" required value="{{ l.name }}">
+            </div>
+            <div class="field">
+              <label>Должность</label>
+              <input class="input" name="role" type="text" required value="{{ l.role }}">
+            </div>
+            <div class="field">
+              <label>Загрузить файл фото</label>
+              <input class="input" name="photo_file" type="file" accept=".jpg,.jpeg,.png,.webp">
+            </div>
+            <div class="field">
+              <label>Или ссылка / имя файла в static/assets/leaders/</label>
+              <input class="input" name="photo" type="text" value="{{ l.photo }}" placeholder="vasiliev.jpg или https://...">
+            </div>
+            <div class="field admin-grid-form__submit">
+              <button class="btn btn--primary" type="submit">{{ icon('check', 'svg-icon svg-inline') }} Сохранить карточку</button>
+            </div>
+          </div>
+        </form>
+        {% endfor %}
+      </div>
+
+      {% elif active_tab == 'applications' %}
+      <!-- ============ 4. ЗАЯВКИ С ФОРМЫ ============ -->
+      <h2 style="font-size: var(--fs-h3)">Последние заявки на пробное занятие</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Дата</th>
+              <th scope="col">Имя и фамилия</th>
+              <th scope="col">Группа</th>
+              <th scope="col">Дисциплина</th>
+              <th scope="col">Контакт</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in applications %}
+            <tr>
+              <td class="pos">{{ a.id }}</td>
+              <td>{{ a.created_at }}</td>
+              <td>{{ a.name }}</td>
+              <td>{{ a.group_name }}</td>
+              <td><span class="badge">{{ a.discipline }}</span></td>
+              <td>{{ a.contact }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6">Пока нет отправленных заявок в локальной БД.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% elif active_tab == 'access' and current_user.role == 'admin' %}
+      <!-- ============ 5. УПРАВЛЕНИЕ ДОСТУПОМ ============ -->
+      <div class="card admin-panel">
+        <h2 style="font-size: var(--fs-h3)">Выдать доступ к редактированию расписания</h2>
+        <p class="field__hint" style="margin-bottom: var(--sp-16)">
+          Создайте учётную запись для тренера, старосты секции или второго администратора. Роль «Редактор» позволяет полностью менять расписание и события без доступа к удалению других аккаунтов.
+        </p>
+        <form method="post" action="{{ url_for('admin.add_user') }}" class="admin-grid-form">
+          <div class="field">
+            <label for="nu-login">Логин (мин. 3 символа)</label>
+            <input class="input" id="nu-login" name="username" type="text" required minlength="3" placeholder="coach_volleyball">
+          </div>
+          <div class="field">
+            <label for="nu-name">Имя / подпись</label>
+            <input class="input" id="nu-name" name="display_name" type="text" placeholder="Тренер по волейболу">
+          </div>
+          <div class="field">
+            <label for="nu-pass">Пароль (мин. 6 символов)</label>
+            <input class="input" id="nu-pass" name="password" type="password" required minlength="6" placeholder="Надёжный пароль">
+          </div>
+          <div class="field">
+            <label for="nu-role">Уровень доступа</label>
+            <select class="select" id="nu-role" name="role">
+              <option value="editor">Редактор расписания</option>
+              <option value="admin">Полный администратор</option>
+            </select>
+          </div>
+          <div class="field admin-grid-form__submit">
+            <button class="btn btn--primary" type="submit">{{ icon('plus', 'svg-icon svg-inline') }} Выдать доступ</button>
+          </div>
+        </form>
+      </div>
+
+      <h2 style="font-size: var(--fs-h3); margin-top: var(--sp-32)">Пользователи с доступом</h2>
+      <div class="admin-stack">
+        {% for u in users %}
+        <div class="card admin-user-row">
+          <div>
+            <b>{{ u.display_name or u.username }}</b>
+            <span class="field__hint" style="margin-left: var(--sp-8)">@{{ u.username }}</span>
+            <span class="badge {% if u.role == 'admin' %}badge--uni{% endif %}" style="margin-left: var(--sp-8)">
+              {{ 'Администратор' if u.role == 'admin' else 'Редактор' }}
+            </span>
+          </div>
+          <div class="admin-user-row__actions">
+            <form method="post" action="{{ url_for('admin.reset_user_password', user_id=u.id) }}" class="admin-inline-pass">
+              <input class="input" name="password" type="password" required minlength="6" placeholder="Новый пароль">
+              <button class="btn btn--secondary" type="submit">Сменить пароль</button>
+            </form>
+            {% if u.id != current_user.id %}
+            <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" style="margin:0">
+              <button class="btn btn--danger" type="submit" onclick="return confirm('Отозвать доступ у пользователя {{ u.username }}?')">
+                {{ icon('trash', 'svg-icon svg-inline') }} Отозвать
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cloud-admin.js', v=1) }}"></script>
+{% endblock %}
