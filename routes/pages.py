@@ -3,7 +3,8 @@
 # Главная — «Пролёт карточек» (3D-карточки летят снизу вверх,
 # клик по карточке ведёт в соответствующий раздел сайта).
 # ============================================================
-from flask import Blueprint, render_template
+import os
+from flask import Blueprint, current_app, render_template, session, url_for
 
 from db import get_db
 
@@ -14,9 +15,25 @@ def _q(sql, *args):
     return get_db().execute(sql, args).fetchall()
 
 
+def _resolve_leader_photo(row):
+    """Возвращает готовый URL фотографии руководителя (из БД или папки static/assets/leaders)."""
+    photo = (row["photo"] or "").strip()
+    if photo:
+        if photo.startswith(("http://", "https://", "/")):
+            return photo
+        return url_for("static", filename=f"assets/leaders/{photo}")
+
+    slug = row["slug"]
+    leaders_dir = os.path.join(current_app.root_path, "static", "assets", "leaders")
+    for ext in (".jpg", ".jpeg", ".png", ".webp"):
+        fname = f"{slug}{ext}"
+        if os.path.isfile(os.path.join(leaders_dir, fname)):
+            return url_for("static", filename=f"assets/leaders/{fname}")
+    return ""
+
+
 @bp.route("/")
 def index():
-    # Колодой управляют данные БД: дисциплины, события, медали, новости.
     disciplines = _q("SELECT * FROM disciplines ORDER BY sort")
     events = _q(
         "SELECT * FROM events"
@@ -40,7 +57,19 @@ def index():
 @bp.route("/about/")
 def about():
     medals = _q("SELECT * FROM results ORDER BY updated_at DESC, place ASC LIMIT 3")
-    return render_template("about.html", medals=medals)
+    leader_rows = _q("SELECT * FROM leaders ORDER BY sort, id")
+    leaders = []
+    for r in leader_rows:
+        item = dict(r)
+        item["photo_url"] = _resolve_leader_photo(r)
+        leaders.append(item)
+    return render_template("about.html", medals=medals, leaders=leaders)
+
+
+@bp.route("/partners/")
+def partners():
+    partners_list = _q("SELECT * FROM partners ORDER BY sort, id")
+    return render_template("partners.html", partners=partners_list)
 
 
 @bp.route("/sport/")
@@ -51,8 +80,17 @@ def sport():
 
 @bp.route("/schedule/")
 def schedule():
-    events = _q("SELECT * FROM events ORDER BY event_date IS NULL, sort")
-    return render_template("schedule.html", events=events)
+    trainings = _q("SELECT * FROM trainings ORDER BY sort, id")
+    events = _q("SELECT * FROM events ORDER BY event_date IS NULL, sort, id")
+    disciplines = sorted({t["discipline"] for t in trainings if t["discipline"]})
+    is_editor = bool(session.get("admin_id"))
+    return render_template(
+        "schedule.html",
+        trainings=trainings,
+        events=events,
+        training_disciplines=disciplines,
+        is_editor=is_editor,
+    )
 
 
 @bp.route("/results/")
@@ -69,22 +107,21 @@ def news():
 
 
 # ============================================================
-# АЛЬБОМ — витрина лучших фото клуба (25 кадров).
+# АЛЬБОМ — витрина лучших фото клуба (26 кадров).
 # Источники: открытые альбомы сообщества ВК «Хаски»
 # (vk.ru/albums-227779289, 435+ фото). Файлы — static/assets/album.
 # ============================================================
 ALBUM_CATS = [
-    ("team",      "Команда и имидж"),
+    ("team",       "Команда и имидж"),
     ("volleyball", "Волейбол"),
-    ("football",  "Мини-футбол"),
-    ("tennis",    "Настольный теннис"),
-    ("fidgetal",  "Фиджитал"),
-    ("darts",     "Дартс"),
-    ("cross",     "Кросс"),
+    ("football",   "Мини-футбол"),
+    ("tennis",     "Настольный теннис"),
+    ("fidgetal",   "Фиджитал"),
+    ("darts",      "Дартс"),
+    ("cross",      "Кросс"),
 ]
 
 ALBUM_PHOTOS = [
-    # featured — «кадр месяца», крупный блок над сеткой
     {"file": "imidj_457239054.jpg", "cat": "team", "featured": True,
      "title": "Сборная клуба в клубной форме",
      "alt": "Групповой портрет команды ССК «Хаски» в клубной форме на белом студийном фоне"},
