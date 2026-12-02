@@ -120,7 +120,6 @@ button, summary, label { touch-action: manipulation; }
 .icon-btn:hover { background: var(--bg-2); }
 .icon-btn:active { transform: scale(.96); }
 .burger { display: inline-grid; }
-.header__cta { display: none; }
 
 /* ---------- Секции и заголовки ---------- */
 .overline {
@@ -162,6 +161,7 @@ button, summary, label { touch-action: manipulation; }
 }
 .btn--plate { background: #0B0F17; color: #FFFFFF !important; }
 .btn--plate:hover { opacity: .92; transform: translateY(-1px); }
+.header .header__cta { display: none; }
 
 /* ---------- Плитки быстрых действий ---------- */
 .tiles { display: grid; gap: var(--sp-12); grid-template-columns: 1fr; }
@@ -410,8 +410,8 @@ html.js .reveal.is-visible { opacity: 1; transform: none; }
 }
 
 @media (min-width: 1140px) {
-  .header__cta { display: inline-flex; }
-  .nav__cta { display: none; }
+  .header .header__cta { display: inline-flex; }
+  .nav .nav__cta { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

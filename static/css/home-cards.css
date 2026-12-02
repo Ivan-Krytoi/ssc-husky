@@ -320,7 +320,11 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translate3d(0, -42px, 0) scale(.97);
+  transform: translate3d(0, -36px, 0) scale(.97);
+  transition:
+    transform .36s cubic-bezier(.22, 1, .36, 1),
+    opacity .24s ease,
+    visibility .36s;
 }
 
 /* Остальные карточки в ожидании */
