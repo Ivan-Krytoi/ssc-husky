@@ -35,6 +35,19 @@
     return '<svg class="' + (cls || 'svg-icon svg-inline') + '" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-' + id + '"></use></svg>';
   }
 
+  function resolveMapUrl(place) {
+    var raw = String(place == null ? '' : place).trim();
+    var low = raw.toLowerCase();
+    if (!raw || raw === '—' || low.indexOf('юуту') !== -1 || low.indexOf('113') !== -1) {
+      return 'https://yandex.ru/maps/?pt=61.285359,55.184531&z=17&l=map';
+    }
+    if (low.indexOf('лыжн') !== -1 || low.indexOf('стадион') !== -1) {
+      return 'https://yandex.ru/maps/?pt=61.294855,55.192805&z=17&l=map';
+    }
+    var q = low.indexOf('челябинск') !== -1 ? raw : ('Челябинск, ' + raw);
+    return 'https://yandex.ru/maps/?text=' + encodeURIComponent(q) + '&z=17';
+  }
+
   function getJson(tableAndQuery) {
     return fetch(SUPABASE_URL + '/rest/v1/' + tableAndQuery, {
       headers: {
@@ -54,11 +67,15 @@
       if (!Array.isArray(rows) || !rows.length) return;
       trainingsBody.innerHTML = rows.map(function (t) {
         var noteVal = cleanNote(t.note);
+        var mapUrl = resolveMapUrl(t.place);
         return '<tr data-status="' + esc(t.discipline) + '">' +
           '<td><b class="schedule-day">' + esc(t.day_of_week) + '</b></td>' +
           '<td class="schedule-time">' + svgUse('clock') + ' ' + esc(t.time_slot) + '</td>' +
           '<td><span class="badge">' + esc(t.discipline) + '</span></td>' +
-          '<td>' + svgUse('pin') + ' ' + esc(t.place) + '</td>' +
+          '<td><span class="schedule-place">' +
+            '<a class="schedule-pin-link" href="' + esc(mapUrl) + '" target="_blank" rel="noopener" title="Открыть на Яндекс Картах: ' + esc(t.place) + '" aria-label="Открыть на Яндекс Картах: ' + esc(t.place) + '">' + svgUse('pin', 'svg-icon') + '</a>' +
+            '<span>' + esc(t.place) + '</span>' +
+          '</span></td>' +
           '<td>' + esc(t.coach || '—') + '</td>' +
           '<td><span class="schedule-note">' + esc(noteVal) + '</span></td>' +
           '</tr>';
