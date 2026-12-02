@@ -79,20 +79,27 @@ def sport():
     return render_template("sport.html", disciplines=disciplines)
 
 
+YANDEX_HOUSE_113A = (
+    "https://yandex.ru/maps/56/chelyabinsk/house/komsomolskiy_prospekt_113a/"
+    "YkgYdA9lSkAOQFtvfX15dXlgZQ==/?ll=61.285359%2C55.184531&z=17"
+)
+YANDEX_HOUSE_92 = (
+    "https://yandex.ru/maps/56/chelyabinsk/?mode=search&text="
+    + quote("Челябинск, Комсомольский проспект, 92")
+    + "&ll=61.294855%2C55.192805&z=17"
+)
+
+
 def _resolve_map_url(place: str) -> str:
-    """Формирует прямую ссылку на здание/площадку в Яндекс Картах."""
+    """Формирует прямую ссылку на карточку выбранного здания в Яндекс Картах."""
     raw = (place or "").strip()
     low = raw.lower()
-    if not raw or raw == "—":
-        return "https://yandex.ru/maps/?pt=61.285359,55.184531&z=17&l=map"
-    # Главный и спортивный корпус ЮУТУ — Комсомольский пр., 113А
-    if "юуту" in low or "113" in low:
-        return "https://yandex.ru/maps/?pt=61.285359,55.184531&z=17&l=map"
-    # Муниципальная лыжная база (Северо-Запад) — Комсомольский пр., 92
+    if not raw or raw == "—" or "юуту" in low or "113" in low:
+        return YANDEX_HOUSE_113A
     if "лыжн" in low or "стадион" in low:
-        return "https://yandex.ru/maps/?pt=61.294855,55.192805&z=17&l=map"
+        return YANDEX_HOUSE_92
     query = raw if "челябинск" in low else f"Челябинск, {raw}"
-    return f"https://yandex.ru/maps/?text={quote(query)}&z=17"
+    return f"https://yandex.ru/maps/56/chelyabinsk/?mode=search&text={quote(query)}&z=17"
 
 
 @bp.route("/schedule/")
