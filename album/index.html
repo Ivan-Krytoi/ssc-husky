@@ -1,0 +1,746 @@
+
+<!DOCTYPE html>
+<html lang="ru" data-static="1">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0F17">
+  <script>
+    /* Ранняя инициализация класса js и темы ДО первой отрисовки — исключает мигание */
+    document.documentElement.classList.add('js');
+    try {
+      if (localStorage.getItem('husky-theme') === 'light') {
+        document.documentElement.classList.add('theme-light');
+      }
+    } catch (e) {}
+  </script>
+  <title>Альбом — ССК «Хаски»</title>
+  <meta name="description" content="Лучшие фотографии ССК «Хаски»: имиджевая фотосессия, спартакиада, волейбол, мини-футбол, настольный теннис, фиджитал-турнир, дартс и кросс. Полный архив (435+) — во ВКонтакте">
+  <link rel="icon" href="/ssc-husky/static/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap"></noscript>
+  <link rel="stylesheet" href="/ssc-husky/static/css/tokens.css?v=9">
+  <link rel="stylesheet" href="/ssc-husky/static/css/style.css?v=9">
+  <link rel="stylesheet" href="/ssc-husky/static/css/pages.css?v=9">
+  
+</head>
+<body class="">
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:fixed;top:0;left:0;width:0;height:0;overflow:hidden;pointer-events:none">
+  <defs>
+    <!-- Лапа Хаски -->
+    <symbol id="i-paw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="12" cy="16.5" rx="4.5" ry="3.8"/>
+      <circle cx="6.5" cy="11" r="1.9"/>
+      <circle cx="10" cy="7.5" r="1.9"/>
+      <circle cx="14" cy="7.5" r="1.9"/>
+      <circle cx="17.5" cy="11" r="1.9"/>
+    </symbol>
+
+    <!-- Переключатель темы (солнце + полумесяц) -->
+    <symbol id="i-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+      <path d="M19 3v4M17 5h4"/>
+    </symbol>
+
+    <!-- Бургер-меню -->
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="4" y1="7" x2="20" y2="7"/>
+      <line x1="4" y1="12" x2="20" y2="12"/>
+      <line x1="4" y1="17" x2="20" y2="17"/>
+    </symbol>
+
+    <!-- Пауза и Play -->
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor">
+      <rect x="6" y="5" width="4" height="14" rx="1.2"/>
+      <rect x="14" y="5" width="4" height="14" rx="1.2"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M7 5.5v13l11-6.5-11-6.5Z"/>
+    </symbol>
+
+    <!-- Мини-футбол -->
+    <symbol id="i-football" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9.5"/>
+      <polygon points="12,7.5 15.8,10.2 14.3,14.6 9.7,14.6 8.2,10.2"/>
+      <path d="M12 7.5V2.5M15.8 10.2l4.8-1.6M14.3 14.6l3.2 4.1M9.7 14.6l-3.2 4.1M8.2 10.2L3.4 8.6"/>
+    </symbol>
+
+    <!-- Баскетбол 3x3 -->
+    <symbol id="i-basketball" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9.5"/>
+      <line x1="2.5" y1="12" x2="21.5" y2="12"/>
+      <line x1="12" y1="2.5" x2="12" y2="21.5"/>
+      <path d="M5.3 5.3c3.5 3.5 3.5 9.9 0 13.4"/>
+      <path d="M18.7 5.3c-3.5 3.5-3.5 9.9 0 13.4"/>
+    </symbol>
+
+    <!-- Волейбол -->
+    <symbol id="i-volleyball" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9.5"/>
+      <path d="M12 12c0-5 3.8-8.6 5.5-9.2"/>
+      <path d="M12 12c4.3 2.5 5.6 7.4 4.8 9.2"/>
+      <path d="M12 12c-4.4 2.5-8.8.4-9.5-1"/>
+      <path d="M7.2 3.9c2.5 1.8 4.4 4.6 4.8 8.1"/>
+      <path d="M20.8 8.6c-2.6.9-5.6.8-8.8 3.4"/>
+    </symbol>
+
+    <!-- Фиджитал-спорт (геймпад) -->
+    <symbol id="i-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2.5" y="6.5" width="19" height="11" rx="4.5"/>
+      <path d="M7 12h4M9 10v4"/>
+      <circle cx="15.5" cy="10.8" r="1" fill="currentColor"/>
+      <circle cx="17.5" cy="13.2" r="1" fill="currentColor"/>
+    </symbol>
+
+    <!-- Дартс (мишень) -->
+    <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <circle cx="12" cy="12" r="5.2"/>
+      <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
+      <path d="M19.5 4.5 13 11"/>
+      <path d="M16.5 4.5h3v3"/>
+    </symbol>
+
+    <!-- Кросс (бег / движение) -->
+    <symbol id="i-runner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="15" cy="4.5" r="2"/>
+      <path d="M7 9.5 10.5 8l3 2 2.5 3h3"/>
+      <path d="m13.5 10-2.5 4.5 3.5 2.5 1 4"/>
+      <path d="m11 14.5-4 1.5-2.5 3"/>
+    </symbol>
+
+    <!-- Календарь -->
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/>
+      <line x1="8" y1="2.5" x2="8" y2="6.5"/>
+      <line x1="16" y1="2.5" x2="16" y2="6.5"/>
+      <line x1="3" y1="9.5" x2="21" y2="9.5"/>
+      <path d="M8 14h2.5M13.5 14H16M8 17.5h2.5"/>
+    </symbol>
+
+    <!-- Кубок -->
+    <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/>
+      <path d="M7 6H4a2 2 0 0 0 0 4c0 1.7 1.3 3 3 3"/>
+      <path d="M17 6h3a2 2 0 0 1 0 4c0 1.7-1.3 3-3 3"/>
+      <line x1="12" y1="14" x2="12" y2="19"/>
+      <path d="M8 20h8"/>
+    </symbol>
+
+    <!-- Медаль -->
+    <symbol id="i-medal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="14.5" r="6"/>
+      <path d="M8.5 3h7l-2 6h-3l-2-6Z"/>
+      <path d="m12 11.8.8 1.7 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3.8-1.7Z"/>
+    </symbol>
+
+    <!-- Форма записи / редактирование -->
+    <symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>
+      <path d="m16.5 3.5 4 4L12 16H8v-4l8.5-8.5Z"/>
+    </symbol>
+
+    <!-- Камера / медиа -->
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7.5h3l2-2.5h6l2 2.5h3A2 2 0 0 1 22 9.5v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/>
+      <circle cx="12" cy="13.5" r="3.5"/>
+    </symbol>
+
+    <!-- Пользователь / руководитель -->
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="8" r="4"/>
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+    </symbol>
+
+    <!-- Университет (ЮУТУ) -->
+    <symbol id="i-university" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="12,3 2,8 22,8"/>
+      <line x1="5" y1="8" x2="5" y2="17"/>
+      <line x1="9.5" y1="8" x2="9.5" y2="17"/>
+      <line x1="14.5" y1="8" x2="14.5" y2="17"/>
+      <line x1="19" y1="8" x2="19" y2="17"/>
+      <line x1="2" y1="20" x2="22" y2="20"/>
+    </symbol>
+
+    <!-- Федеральный союз / глобус -->
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9.5"/>
+      <ellipse cx="12" cy="12" rx="4" ry="9.5"/>
+      <line x1="2.5" y1="12" x2="21.5" y2="12"/>
+    </symbol>
+
+    <!-- Партнёры / сотрудничество -->
+    <symbol id="i-handshake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m11 17 2 2a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8L16.5 8.5a2 2 0 0 0-2.8 0L12 10.2l-1.7-1.7a2 2 0 0 0-2.8 0L4 12a2 2 0 0 0 0 2.8L8.2 19a2 2 0 0 0 2.8-2Z"/>
+      <path d="m9 13 3 3M12 10.2l3 3"/>
+    </symbol>
+
+    <!-- Трансляции / видео -->
+    <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2.5" y="6" width="13.5" height="12" rx="2.2"/>
+      <polygon points="16,10 21.5,7 21.5,17 16,14"/>
+    </symbol>
+
+    <!-- Щит / доступ -->
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.8 4.5 6v5.8c0 5 3.2 8.6 7.5 9.9 4.3-1.3 7.5-4.9 7.5-9.9V6L12 2.8Z"/>
+      <path d="m9 12 2 2 4-4"/>
+    </symbol>
+
+    <!-- Часы и локация -->
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/>
+      <polyline points="12,7 12,12 15.5,14"/>
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 1 1 13 0C18.5 15.4 12 21 12 21Z"/>
+      <circle cx="12" cy="10.5" r="2.3"/>
+    </symbol>
+
+    <!-- Служебные UI-иконки -->
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="4,7 20,7"/>
+      <path d="M9 7V4.5h6V7M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5L17.5 7"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="4.5,12.5 9.5,17.5 19.5,6.5"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
+    </symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15,5 8,12 15,19"/>
+    </symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="9,5 16,12 9,19"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/>
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>
+    </symbol>
+  </defs>
+</svg>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <!-- ============ ШАПКА ============ -->
+  <header class="header">
+    <div class="container header__inner">
+      <a class="logo" href="/ssc-husky/">
+        <img class="logo__badge" src="/ssc-husky/static/assets/%D0%9B%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF_%D0%A5%D0%B0%D1%81%D0%BA%D0%B8_%D0%92%D0%9A.jpg" alt="" width="48" height="48" decoding="async">
+        <span class="logo__text">
+          <span class="logo__name">ССК «ХАСКИ»</span>
+          <span class="logo__sub">студенческий спорт ЮУТУ</span>
+        </span>
+      </a>
+      <nav class="nav" id="primaryNav" aria-label="Основная навигация">
+        <a href="/ssc-husky/sport/">Спорт</a>
+        <a href="/ssc-husky/schedule/">Календарь</a>
+        <a href="/ssc-husky/results/">Результаты</a>
+        <a href="/ssc-husky/album/" aria-current="page">Альбом</a>
+        <a href="/ssc-husky/about/">О клубе</a>
+        <a href="/ssc-husky/partners/">Партнёры</a>
+        <a href="/ssc-husky/news/">Новости</a>
+        <a class="nav__cta" href="/ssc-husky/join/">Записаться</a>
+      </nav>
+      <div class="header__actions">
+        <button id="themeToggle" class="icon-btn" type="button" aria-pressed="false" title="Светлая/тёмная тема">
+          <svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-theme"></use>
+  </svg>
+          <span class="visually-hidden">Переключить тему</span>
+        </button>
+        <a class="btn btn--primary header__cta" href="/ssc-husky/join/">Записаться</a>
+        <button class="icon-btn burger" type="button" aria-expanded="false" aria-controls="primaryNav">
+          <span class="burger__glyph" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-menu"></use>
+  </svg></span>
+          <span class="visually-hidden">Меню</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    
+<!-- ============ Кадр месяца ============ -->
+<section class="section reveal" aria-labelledby="album-title">
+  <div class="container">
+    <div class="section__head">
+      <p class="overline">Раздел · Альбом</p>
+      <h1 id="album-title">26 лучших кадров клуба</h1>
+    </div>
+
+    
+    <figure class="album-hero">
+      <img src="/ssc-husky/static/assets/album/imidj_457239054.jpg"
+           width="1200" height="800"
+           alt="Групповой портрет команды ССК «Хаски» в клубной форме на белом студийном фоне" loading="eager" fetchpriority="high" decoding="async">
+      <figcaption>
+        <span class="badge">Команда и имидж</span>
+        <p class="album-hero__title">Сборная клуба в клубной форме</p>
+        <p class="album-quote">«Хаски — это не просто команда, а настоящая семья!»</p>
+      </figcaption>
+    </figure>
+    
+  </div>
+</section>
+
+<!-- ============ Сетка + фильтры ============ -->
+<section class="section reveal" aria-labelledby="album-grid-title" style="padding-top: 0">
+  <div class="container">
+    <h2 id="album-grid-title" class="visually-hidden">Галерея фотографий клуба</h2>
+
+    <div class="chips" data-filter-group data-filter-target="#albumGrid" role="group" aria-label="Фильтр фотографий по направлению" style="margin-bottom: var(--sp-24)">
+      <button class="chip chip--active" type="button" data-filter="all">Все кадры <span class="chip__count">25</span></button>
+      
+      <button class="chip" type="button" data-filter="team">Команда и имидж</button>
+      
+      <button class="chip" type="button" data-filter="volleyball">Волейбол</button>
+      
+      <button class="chip" type="button" data-filter="football">Мини-футбол</button>
+      
+      <button class="chip" type="button" data-filter="tennis">Настольный теннис</button>
+      
+      <button class="chip" type="button" data-filter="fidgetal">Фиджитал</button>
+      
+      <button class="chip" type="button" data-filter="darts">Дартс</button>
+      
+      <button class="chip" type="button" data-filter="cross">Кросс</button>
+      
+    </div>
+
+    <div class="album-grid" id="albumGrid" data-lightbox>
+      
+      <figure class="photo-card" data-status="team" data-title="Настроение клуба" data-cat="Команда и имидж">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Настроение клуба">
+          <img src="/ssc-husky/static/assets/album/imidj_457239021.jpg" loading="lazy" decoding="async"
+               alt="Студия: четыре студента смеются в обнимку на фоне зелёного мха" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Команда и имидж</span>
+          <b>Настроение клуба</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="team" data-title="Спорт — часть жизни" data-cat="Команда и имидж">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Спорт — часть жизни">
+          <img src="/ssc-husky/static/assets/album/imidj_457239024.jpg" loading="lazy" decoding="async"
+               alt="Портрет студента с футбольным мячом на ладони в студии" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Команда и имидж</span>
+          <b>Спорт — часть жизни</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="team" data-title="Куча-мала в студии" data-cat="Команда и имидж">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Куча-мала в студии">
+          <img src="/ssc-husky/static/assets/album/imidj_457239034.jpg" loading="lazy" decoding="async"
+               alt="Весёлая группа студентов обнимается, один показывает жест «ок»" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Команда и имидж</span>
+          <b>Куча-мала в студии</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="football" data-title="Спартакиада вуза: общий кадр" data-cat="Мини-футбол">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Спартакиада вуза: общий кадр">
+          <img src="/ssc-husky/static/assets/album/foot_457239646.jpg" loading="lazy" decoding="async"
+               alt="Сводные команды спартакиады ЮУТУ на футбольном поле с мячом" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Мини-футбол</span>
+          <b>Спартакиада вуза: общий кадр</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="football" data-title="Судья в фирменной форме" data-cat="Мини-футбол">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Судья в фирменной форме">
+          <img src="/ssc-husky/static/assets/album/foot_457239675.jpg" loading="lazy" decoding="async"
+               alt="Арбитр в голубой накидке «Хаски» на фоне играющих команд" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Мини-футбол</span>
+          <b>Судья в фирменной форме</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="football" data-title="Инструктаж перед туром" data-cat="Мини-футбол">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Инструктаж перед туром">
+          <img src="/ssc-husky/static/assets/album/foot_457239639.jpg" loading="lazy" decoding="async"
+               alt="Тренер объясняет план игры команде в жёлтых манишках" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Мини-футбол</span>
+          <b>Инструктаж перед туром</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="football" data-title="Вратарь вводит мяч в игру" data-cat="Мини-футбол">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Вратарь вводит мяч в игру">
+          <img src="/ssc-husky/static/assets/album/foot_457239684.jpg" loading="lazy" decoding="async"
+               alt="Вратарь в розовой форме готовится передать мяч на поле" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Мини-футбол</span>
+          <b>Вратарь вводит мяч в игру</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="volleyball" data-title="Награждение финалистов" data-cat="Волейбол">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Награждение финалистов">
+          <img src="/ssc-husky/static/assets/album/vol_457239402.jpg" loading="lazy" decoding="async"
+               alt="Вручение диплома и сувенира волейболистам на краю площадки" width="1200" height="801">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Волейбол</span>
+          <b>Награждение финалистов</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="volleyball" data-title="Медалисты с тренером" data-cat="Волейбол">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Медалисты с тренером">
+          <img src="/ssc-husky/static/assets/album/vol_457239441.jpg" loading="lazy" decoding="async"
+               alt="Медалисты волейбольного финала стоят рядом с наставником" width="1200" height="801">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Волейбол</span>
+          <b>Медалисты с тренером</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="volleyball" data-title="Команда-финалист у сетки" data-cat="Волейбол">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Команда-финалист у сетки">
+          <img src="/ssc-husky/static/assets/album/vol_457239442.jpg" loading="lazy" decoding="async"
+               alt="Девушки в чёрной форме с медалями обнимаются у волейбольной сетки" width="1200" height="801">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Волейбол</span>
+          <b>Команда-финалист у сетки</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="volleyball" data-title="Тренировочный тур в зале" data-cat="Волейбол">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Тренировочный тур в зале">
+          <img src="/ssc-husky/static/assets/album/vol_457239404.jpg" loading="lazy" decoding="async"
+               alt="Игроки в зелёных манишках разминаются на тренировке волейболом в зале" width="1200" height="801">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Волейбол</span>
+          <b>Тренировочный тур в зале</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="tennis" data-title="Чемпионат клуба по настольному теннису" data-cat="Настольный теннис">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Чемпионат клуба по настольному теннису">
+          <img src="/ssc-husky/static/assets/album/tennis_457239141.jpg" loading="lazy" decoding="async"
+               alt="Игрок у теннисного стола, за партой наблюдающие зрители" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Настольный теннис</span>
+          <b>Чемпионат клуба по настольному теннису</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="tennis" data-title="Удар форхендом" data-cat="Настольный теннис">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Удар форхендом">
+          <img src="/ssc-husky/static/assets/album/tennis_457239151.jpg" loading="lazy" decoding="async"
+               alt="Игрок исполняет удар форхендом красной ракеткой над столом" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Настольный теннис</span>
+          <b>Удар форхендом</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="tennis" data-title="Эмоции победы" data-cat="Настольный теннис">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Эмоции победы">
+          <img src="/ssc-husky/static/assets/album/tennis_457239162.jpg" loading="lazy" decoding="async"
+               alt="Игрок в красной футболке обнимает товарища после выигрыша партии" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Настольный теннис</span>
+          <b>Эмоции победы</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="tennis" data-title="Трибуны фанатеют" data-cat="Настольный теннис">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Трибуны фанатеют">
+          <img src="/ssc-husky/static/assets/album/tennis_457239176.jpg" loading="lazy" decoding="async"
+               alt="Болельщик аплодирует после яркого розыгрыша" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Настольный теннис</span>
+          <b>Трибуны фанатеют</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="fidgetal" data-title="Поддержка на турнире" data-cat="Фиджитал">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Поддержка на турнире">
+          <img src="/ssc-husky/static/assets/album/fidget_457239196.jpg" loading="lazy" decoding="async"
+               alt="Студенческая группа поддержки с синими помпонами у трибун зала" width="1200" height="801">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Фиджитал</span>
+          <b>Поддержка на турнире</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="fidgetal" data-title="Награды турнира «Баскетбол»" data-cat="Фиджитал">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Награды турнира «Баскетбол»">
+          <img src="/ssc-husky/static/assets/album/fidget_457239229.jpg" loading="lazy" decoding="async"
+               alt="Кубки и баскетбольный мяч на полу игрового зала" width="1200" height="801">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Фиджитал</span>
+          <b>Награды турнира «Баскетбол»</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="fidgetal" data-title="Данк в игровой зал" data-cat="Фиджитал">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Данк в игровой зал">
+          <img src="/ssc-husky/static/assets/album/fidget_457239231.jpg" loading="lazy" decoding="async"
+               alt="Игрок в чёрной форме выполняет данк в прыжке к кольцу" width="1200" height="898">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Фиджитал</span>
+          <b>Данк в игровой зал</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="fidgetal" data-title="Победители фиджитал-турнира" data-cat="Фиджитал">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Победители фиджитал-турнира">
+          <img src="/ssc-husky/static/assets/album/fidget_457239233.jpg" loading="lazy" decoding="async"
+               alt="Два игрока с медалями и грамотой фиджитал-турнира" width="1200" height="839">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Фиджитал</span>
+          <b>Победители фиджитал-турнира</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="darts" data-title="Момент броска" data-cat="Дартс">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Момент броска">
+          <img src="/ssc-husky/static/assets/album/darts_457239101.jpg" loading="lazy" decoding="async"
+               alt="Девушка выпускает дротик по мишени в спортзале" width="1200" height="900">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Дартс</span>
+          <b>Момент броска</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="darts" data-title="Командный зачёт дартс" data-cat="Дартс">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Командный зачёт дартс">
+          <img src="/ssc-husky/static/assets/album/darts_457239115.jpg" loading="lazy" decoding="async"
+               alt="Команда дартсменов с дипломами на фоне мишени" width="1200" height="679">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Дартс</span>
+          <b>Командный зачёт дартс</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="darts" data-title="Призёры чемпионата по дартс" data-cat="Дартс">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Призёры чемпионата по дартс">
+          <img src="/ssc-husky/static/assets/album/darts_457239122.jpg" loading="lazy" decoding="async"
+               alt="Группа победителей чемпионата по дартс с дипломами" width="1200" height="903">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Дартс</span>
+          <b>Призёры чемпионата по дартс</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="cross" data-title="Кросс Универсиады: темп" data-cat="Кросс">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Кросс Универсиады: темп">
+          <img src="/ssc-husky/static/assets/album/cross_457239792.jpg" loading="lazy" decoding="async"
+               alt="Бегун с номером 178 бежит по лесной дистанции" width="915" height="1200">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Кросс</span>
+          <b>Кросс Универсиады: темп</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="cross" data-title="Сборная клуба на кроссе" data-cat="Кросс">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Сборная клуба на кроссе">
+          <img src="/ssc-husky/static/assets/album/cross_457239795.jpg" loading="lazy" decoding="async"
+               alt="Команда «Хаски» с флагами Универсиады и баннером клуба" width="1200" height="900">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Кросс</span>
+          <b>Сборная клуба на кроссе</b>
+        </figcaption>
+      </figure>
+      
+      <figure class="photo-card" data-status="cross" data-title="Перед стартом" data-cat="Кросс">
+        <button class="photo-card__zoom" type="button" aria-label="Открыть фото: Перед стартом">
+          <img src="/ssc-husky/static/assets/album/cross_457239800.jpg" loading="lazy" decoding="async"
+               alt="Шеренга бегунов в номерах ждёт стартовый выстрел" width="1200" height="800">
+          <span class="photo-card__plus" aria-hidden="true"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-plus"></use>
+  </svg></span>
+        </button>
+        <figcaption class="photo-card__cap">
+          <span class="badge badge--live">Кросс</span>
+          <b>Перед стартом</b>
+        </figcaption>
+      </figure>
+      
+    </div>
+
+    <p style="margin-top: var(--sp-24); display: flex; flex-wrap: wrap; gap: var(--sp-12)">
+      <a class="btn btn--primary" href="https://vk.ru/albums-227779289" target="_blank" rel="noopener">Полный архив во ВКонтакте <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" target="_blank" rel="noopener">Новости о новых альбомах <span class="arrow" aria-hidden="true">→</span></a>
+    </p>
+  </div>
+</section>
+
+<!-- ============ Лайтбокс ============ -->
+<div class="lightbox" id="lightbox" hidden aria-hidden="true">
+  <div class="lightbox__backdrop" data-lb-close></div>
+  <figure class="lightbox__body" role="dialog" aria-modal="true" aria-label="Просмотр фотографии">
+    <img class="lightbox__img" id="lbImg" src="" alt="" decoding="async">
+    <figcaption class="lightbox__cap">
+      <span class="badge" id="lbCat"></span>
+      <b id="lbTitle"></b>
+      <span class="lightbox__num" id="lbNum"></span>
+    </figcaption>
+  </figure>
+  <button class="lightbox__btn lightbox__btn--close" type="button" id="lbClose" aria-label="Закрыть просмотр (Esc)"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-close"></use>
+  </svg></button>
+  <button class="lightbox__btn lightbox__btn--prev" type="button" id="lbPrev" aria-label="Предыдущее фото (←)"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-chevron-left"></use>
+  </svg></button>
+  <button class="lightbox__btn lightbox__btn--next" type="button" id="lbNext" aria-label="Следующее фото (→)"><svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-chevron-right"></use>
+  </svg></button>
+</div>
+
+  </main>
+
+  <!-- ============ ФУТЕР ============ -->
+  <footer class="footer">
+    <div class="container footer__cols">
+      <div>
+        <h3>ССК «Хаски»</h3>
+        <p>Студенческий спортивный клуб ЮУТУ. Работаем с 2012 года — делаем студенческий спорт Южного Урала громче.</p>
+        <p class="footer__addr">Комсомольский проспект, 113а, Челябинск</p>
+      </div>
+      <div>
+        <h3>Разделы</h3>
+        <ul class="footer__links">
+          <li><a href="/ssc-husky/about/">О клубе</a></li>
+          <li><a href="/ssc-husky/partners/">Партнёры</a></li>
+          <li><a href="/ssc-husky/sport/">Спорт</a></li>
+          <li><a href="/ssc-husky/schedule/">Календарь и расписание</a></li>
+          <li><a href="/ssc-husky/results/">Результаты</a></li>
+          <li><a href="/ssc-husky/album/">Альбом</a></li>
+          <li><a href="/ssc-husky/join/">Как записаться</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Контакты и управление</h3>
+        <ul class="footer__links">
+          <li><a href="https://vk.ru/ssc_husky_official" target="_blank" rel="noopener">Сообщество ВКонтакте</a></li>
+          <li><a href="https://vk.ru/asb.tankograd" target="_blank" rel="noopener">Трансляции матчей</a></li>
+          <li><a href="/ssc-husky/join/">Форма записи</a></li>
+          <li>
+            <a class="footer__admin-link" href="/ssc-husky/admin/">
+              <svg class="svg-icon svg-inline" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="#i-lock"></use>
+  </svg> Управление расписанием
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/ssc-husky/static/js/app.js?v=11" defer></script>
+  
+<script src="/ssc-husky/static/js/album.js?v=8" defer></script>
+
+</body>
+</html>

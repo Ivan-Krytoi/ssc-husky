@@ -1,0 +1,448 @@
+/* ============================================================
+   ССК «ХАСКИ» — ГЛАВНАЯ «ПРОЛЁТ КАРТОЧЕК» (ОПТИМИЗИРОВАННЫЙ 3D-ПОЛЁТ)
+   3D-карточки-разделы плавно вылетают снизу вверх одна за другой.
+   Оптимизации производительности и адаптивности:
+   • Аппаратное ускорение translate3d + backface-visibility: hidden +
+     contain: layout paint (внутренняя вёрстка карточки изолирована от
+     перерасчёта при каждом кадре 3D-трансформации).
+   • Облегчённая композитная тень (вместо тяжёлого 90px blur на 6 слоях).
+   • Исправлен приоритет z-index и visibility в @keyframes husky-fly:
+     активная карточка по центру всегда выше входящей снизу и не
+     перекрывается невидимыми карточками при клике.
+   • Адаптивные размеры карточек и типографики для смартфонов, планшетов
+     и экранов ноутбуков (1366×768 и др.) без обрезания контента и кнопок.
+   ============================================================ */
+
+/* ---------- 1. База: без JS и reduced-motion (спокойная стопка) ---------- */
+.deck {
+  position: relative;
+  padding-block: var(--sp-32) var(--sp-48);
+  border-bottom: 1px solid var(--hairline);
+}
+.deck__stage {
+  display: grid;
+  gap: var(--sp-20);
+}
+.fcard {
+  display: grid;
+  place-items: center;
+  padding-inline: var(--gutter);
+}
+
+/* Панель управления пролётом */
+.deck__ui {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-12);
+  margin-top: var(--sp-20);
+  padding-inline: var(--gutter);
+}
+
+/* ---------- 2. Карточка (панель) ---------- */
+.fcard__panel {
+  position: relative;
+  width: min(1100px, 100%);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.3vh, 16px);
+  padding: clamp(18px, 2.8vw, 40px);
+  border-radius: 24px;
+  color: var(--text-1);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  contain: layout paint;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  background: var(--bg-1);
+  border: 1px solid var(--hairline);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--primary) 7%, transparent), transparent 42%),
+    var(--bg-1);
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+  box-shadow: 0 14px 36px rgba(8, 12, 20, .42);
+}
+.theme-light .fcard__panel {
+  box-shadow: 0 12px 30px rgba(18, 36, 58, .12);
+}
+.fcard__panel:hover {
+  color: var(--text-1);
+  border-color: var(--primary-hover);
+  outline: 2px solid color-mix(in srgb, var(--primary-hover) 52%, transparent);
+  outline-offset: -2px;
+}
+.fcard__panel:focus-visible {
+  outline: 2px solid var(--primary-hover);
+  outline-offset: 3px;
+  border-color: var(--primary);
+}
+
+/* Крупный порядковый номер */
+.fcard__num {
+  position: absolute;
+  top: clamp(6px, 1.4vh, 16px);
+  right: clamp(14px, 2.4vw, 32px);
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  font-size: clamp(46px, 8vw, 108px);
+  color: var(--text-1);
+  opacity: .11;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Векторный водяной знак */
+.fcard__mark {
+  position: absolute;
+  right: clamp(-18px, -1.5vw, -6px);
+  bottom: clamp(-26px, -2vh, -10px);
+  width: clamp(120px, 21vh, 220px);
+  height: clamp(120px, 21vh, 220px);
+  color: var(--primary);
+  opacity: .085;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+}
+.fcard__mark .svg-watermark {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fcard__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  padding-right: clamp(50px, 8vw, 108px);
+}
+.fcard__head .overline { margin: 0; }
+
+.fcard__title {
+  margin: 0;
+  font-size: clamp(22px, 3.8vw, 42px);
+  line-height: 1.13;
+  letter-spacing: -0.02em;
+}
+.fcard__lead {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--text-2);
+  font-size: clamp(14px, 1.4vw, 18px);
+  line-height: 1.48;
+}
+.fcard__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(8px, 1.2vh, 12px);
+}
+
+/* Факты внутри карточки */
+.fcard__facts {
+  display: flex;
+  flex-direction: column;
+}
+.fcard__fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--sp-12);
+  padding-block: clamp(5px, .8vh, 8px) clamp(3px, .5vh, 5px);
+  border-bottom: 1px solid var(--hairline);
+  font-size: clamp(13px, 1.2vw, 14px);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.fcard__fact:last-child { border-bottom: 0; }
+.fcard__fact b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(14px, 1.3vw, 16px);
+  color: var(--text-1);
+  white-space: nowrap;
+}
+.fcard__fact span { min-width: 0; }
+
+/* Чипы и шаги внутри карточки */
+.fcard__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fcard__chips .chip {
+  pointer-events: none;
+  min-height: 0;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.fcard__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px var(--sp-16);
+  font-size: 14px;
+  color: var(--text-2);
+}
+.fcard__steps span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fcard__steps b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .88);
+  color: #0B0F17;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.fcard__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8) var(--sp-12);
+  margin-top: auto;
+  padding-top: 4px;
+}
+.fcard__foot-hint {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+
+/* Акцентная карточка «Записаться» */
+.fcard__panel--accent {
+  background: var(--grad-banner);
+  border-color: transparent;
+  color: #0B0F17;
+}
+.fcard__panel--accent:hover { color: #0B0F17; }
+.fcard__panel--accent .overline { color: rgba(11, 15, 23, .68); }
+.fcard__panel--accent .badge { background: rgba(11, 15, 23, .12); color: #0B0F17; }
+.fcard__panel--accent .fcard__title { color: #0B0F17; }
+.fcard__panel--accent .fcard__lead,
+.fcard__panel--accent .fcard__foot-hint { color: rgba(11, 15, 23, .78); }
+.fcard__panel--accent .fcard__fact { color: rgba(11, 15, 23, .78); border-color: rgba(11, 15, 23, .18); }
+.fcard__panel--accent .fcard__fact b { color: #0B0F17; }
+.fcard__panel--accent .fcard__num { color: #0B0F17; opacity: .14; }
+.fcard__panel--accent .fcard__mark { color: #0B0F17; opacity: .11; }
+.fcard__panel--accent .fcard__steps { color: rgba(11, 15, 23, .84); }
+.fcard__panel--accent .chip { background: rgba(255, 255, 255, .84); color: #0B0F17; border-color: transparent; }
+.fcard__panel--accent .fcard__open { background: #0B0F17; color: #FFFFFF !important; }
+.fcard__panel--accent .fcard__open:hover { box-shadow: 0 6px 20px rgba(11, 15, 23, .35); }
+
+/* ---------- 3. Режим 3D-полёта (.deck--fly) ---------- */
+body.js .deck--fly {
+  --fly-step: 3.2s;
+  --fly-dur: 19.2s;
+  --header-h: 68px;
+  height: calc(100vh - var(--header-h));
+  height: calc(100svh - var(--header-h));
+  min-height: 520px;
+  max-height: 980px;
+  padding: 0;
+  overflow: hidden;
+}
+body.js .deck--fly::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 112%, rgba(35, 194, 222, .12), transparent 60%),
+    radial-gradient(ellipse at 18% 108%, rgba(123, 97, 255, .10), transparent 55%);
+}
+body.js .deck--fly .deck__stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  perspective: 1400px;
+  perspective-origin: 50% 45%;
+}
+body.js .deck--fly .fcard {
+  position: absolute;
+  inset: 0;
+  padding: clamp(10px, 2vh, 24px) var(--gutter) calc(clamp(10px, 2vh, 22px) + 68px);
+  pointer-events: none;
+}
+body.js .deck--fly .fcard__panel {
+  height: min(100%, 720px);
+  opacity: 0;
+  pointer-events: auto;
+  transform: perspective(1400px) translate3d(0, 118%, 0) rotateX(16deg) scale(.84);
+  animation: husky-fly var(--fly-dur) linear infinite;
+  animation-delay: calc(var(--i) * var(--fly-step) + .35s);
+  animation-fill-mode: both;
+}
+
+/* Пауза полёта: кнопка, фокус с клавиатуры, тап по фону сцены, уход за экран или скрытая вкладка */
+body.js.deck--paused .fcard__panel,
+body.js.deck--idle .fcard__panel {
+  animation-play-state: paused;
+}
+body.js.deck--idle .fcard__panel {
+  visibility: hidden;
+}
+
+/* Нижняя панель кнопок управления */
+body.js .deck--fly .deck__ui {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(8px, 1.8vh, 20px);
+  margin: 0;
+  z-index: 80;
+}
+
+@keyframes husky-fly {
+  /* Строго убывающая шкала z-index по ходу полёта (70 → 60 → 50 → 40 → 30 → 20):
+     новая карточка снизу (p) всегда имеет z-index на ~10 выше предыдущей (p + 16.67%),
+     поэтому предыдущая карточка плавно уходит НАЗАД за новую с первой миллисекунды вылета,
+     а ещё не стартовавшие карточки (0%) скрыты с z-index: 1. */
+  0% {
+    z-index: 1;
+    opacity: 0;
+    visibility: hidden;
+    transform: perspective(1400px) translate3d(0, 118%, 0) rotateX(16deg) scale(.84);
+  }
+  0.5% {
+    z-index: 70;
+    opacity: 0;
+    visibility: visible;
+    transform: perspective(1400px) translate3d(0, 118%, 0) rotateX(16deg) scale(.84);
+    animation-timing-function: cubic-bezier(.16, .8, .32, 1);
+  }
+  4% {
+    z-index: 70;
+    opacity: .92;
+  }
+  16% {
+    z-index: 60;
+    opacity: 1;
+    visibility: visible;
+    transform: perspective(1400px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    animation-timing-function: linear;
+  }
+  28% {
+    z-index: 52;
+    opacity: .9;
+    transform: perspective(1400px) translate3d(0, -5%, 0) rotateX(0deg) scale(.97);
+  }
+  46% {
+    z-index: 41;
+    opacity: .6;
+    transform: perspective(1400px) translate3d(0, -24%, 0) rotateX(-3deg) scale(.93);
+  }
+  64% {
+    z-index: 30;
+    opacity: .25;
+    transform: perspective(1400px) translate3d(0, -60%, 0) rotateX(-6deg) scale(.9);
+  }
+  74% {
+    z-index: 20;
+    opacity: .04;
+    transform: perspective(1400px) translate3d(0, -105%, 0) rotateX(-10deg) scale(.87);
+  }
+  80% {
+    z-index: 1;
+    opacity: 0;
+    visibility: hidden;
+    transform: perspective(1400px) translate3d(0, -140%, 0) rotateX(-14deg) scale(.85);
+  }
+  100% {
+    z-index: 1;
+    opacity: 0;
+    visibility: hidden;
+    transform: perspective(1400px) translate3d(0, -140%, 0) rotateX(-14deg) scale(.85);
+  }
+}
+
+/* Секция «Все разделы сайта» ниже первого экрана */
+.home-sections {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+/* Цитата (используется на /about/) */
+.sp-quote {
+  margin: 0;
+  padding: var(--sp-20) var(--sp-24);
+  border-left: 3px solid var(--primary);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  background: var(--bg-1);
+  font-size: var(--fs-lead);
+  color: var(--text-1);
+}
+.sp-quote footer {
+  margin-top: var(--sp-8);
+  font-size: var(--fs-small);
+  color: var(--text-3);
+}
+
+/* ---------- 4. Адаптив карточек под смартфоны, планшеты и невысокие экраны ---------- */
+@media (max-width: 720px) {
+  body.js .deck--fly {
+    min-height: 490px;
+  }
+  body.js .deck--fly .fcard {
+    padding: 10px var(--gutter) 68px;
+  }
+  .fcard__panel {
+    padding: 16px 16px 18px;
+    border-radius: 20px;
+    gap: 8px;
+  }
+  .fcard__head { padding-right: 46px; }
+  .fcard__title { font-size: clamp(20px, 5.6vw, 26px); }
+  .fcard__lead { font-size: 14px; line-height: 1.42; }
+  .fcard__num { font-size: 44px; top: 10px; right: 14px; }
+  .fcard__mark { width: 108px; height: 108px; }
+  .fcard__chips { gap: 5px; }
+  .fcard__chips .chip { padding: 4px 10px; font-size: 12px; }
+  .fcard__steps { gap: 6px 12px; font-size: 13px; }
+  .fcard__steps b { min-width: 24px; height: 24px; font-size: 12px; }
+  .fcard__fact { padding-block: 4px; font-size: 13px; }
+  .fcard__fact b { font-size: 13px; }
+  .fcard__foot .btn { width: 100%; min-height: 40px; padding: 9px 16px; font-size: 14px; }
+  .fcard__foot-hint { display: none; }
+}
+
+/* Компактная подстройка для низких экранов (ноутбуки 768p и горизонтальная ориентация телефона) */
+@media (max-height: 680px) {
+  body.js .deck--fly { min-height: 440px; }
+  .fcard__panel { padding: 16px 20px; gap: 6px; }
+  .fcard__lead { display: none; }
+  .fcard__foot-hint { display: none; }
+}
+
+@media (max-width: 380px) and (max-height: 640px) {
+  .fcard__chips .chip:nth-child(n+5) { display: none; }
+}
+
+/* Страховка: без класса .js все панели гарантированно видимы */
+body:not(.js) .fcard__panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fcard__panel { will-change: auto; }
+  html { scroll-behavior: auto; }
+}
