@@ -13,9 +13,9 @@
         <p class="section__lead">Еженедельная сетка занятий секций и сборных ССК «Хаски». Актуальные слоты поддерживаются администратором и тренерами клуба.</p>
       </div>
       <div class="schedule-top__actions">
-        <a class="btn btn--secondary" href="{{ url_for('admin.dashboard') }}" id="editScheduleLink">
+        <a class="btn btn--secondary" href="{% if config.STATIC_EXPORT %}{{ config.PUBLIC_URL }}{{ url_for('pages.schedule') }}{% else %}{{ url_for('admin.dashboard') }}{% endif %}" id="editScheduleLink">
           {{ icon('form', 'svg-icon svg-inline') }}
-          <span>{% if is_editor %}Редактировать расписание{% else %}Вход для редакторов{% endif %}</span>
+          <span>{% if config.STATIC_EXPORT %}Актуальное расписание{% elif is_editor %}Редактировать расписание{% else %}Вход для редакторов{% endif %}</span>
         </a>
       </div>
     </div>
@@ -115,8 +115,4 @@
     </p>
   </div>
 </section>
-{% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=1) }}"></script>
 {% endblock %}

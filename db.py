@@ -1,74 +1,105 @@
-# ============================================================
-# ССК «ХАСКИ» — работа с SQLite
-# Правила конкурса §3.3: схема в schema.sql, доступ жюри
-# (копия БД + инструкция в README, команда flask init-db).
-# ============================================================
-import os
 import sqlite3
-import click
+from pathlib import Path
 
+import click
 from flask import current_app, g
+from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
 
-DATABASE = "data/haski.db"
+from security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, valid_new_password
+
+SCHEMA_VERSION = 2
+
+
+def _db_path():
+    return Path(current_app.config["DATA_DIR"]) / "data" / "haski.db"
 
 
 def get_db():
-    """Подключение «на запрос»: в g, чтобы переиспользовать."""
     if "db" not in g:
-        path = os.path.join(current_app.instance_path, DATABASE)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        need_init = not os.path.exists(path)
-        g.db = sqlite3.connect(
-            path,
-            detect_types=sqlite3.PARSE_DECLTYPES,
-        )
+        path = _db_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        g.db = sqlite3.connect(path, timeout=10)
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
-        if need_init:
-            _seed_db(g.db, current_app.root_path)
+        if g.db.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
+            _initialize_schema(g.db)
     return g.db
 
 
-def _seed_db(db, root_path):
-    with open(os.path.join(root_path, "schema.sql"), "rb") as f:
-        db.executescript(f.read().decode("utf-8"))
-    db.execute(
-        "INSERT INTO admins (username, password_hash, role, display_name)"
-        " VALUES (?, ?, ?, ?)",
-        ("admin", generate_password_hash("haski-demo-2026"), "admin", "Главный администратор"),
-    )
-    db.execute(
-        "INSERT INTO admins (username, password_hash, role, display_name)"
-        " VALUES (?, ?, ?, ?)",
-        ("editor", generate_password_hash("haski-editor-2026"), "editor", "Редактор расписания"),
-    )
-    db.commit()
+def _initialize_schema(db):
+    with db:
+        # A concurrent worker may have finished setup while we waited for the lock.
+        db.execute("BEGIN IMMEDIATE")
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version < 1:
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(applications)")}
+            if columns:
+                for column in ("consent_at", "consent_version"):
+                    if column not in columns:
+                        db.execute(f"ALTER TABLE applications ADD COLUMN {column} TEXT")
+            else:
+                _run_schema(db, "schema.sql")
+        if version < 2:
+            db.execute("ALTER TABLE news ADD COLUMN vk_url TEXT NOT NULL DEFAULT ''")
+            _run_schema(db, "migrations/002_content.sql")
+            db.execute("PRAGMA user_version = 2")
 
 
-def close_db(e=None):
+def _run_schema(db, filename):
+    schema = Path(current_app.root_path, filename).read_text(encoding="utf-8")
+    # executescript would commit the open transaction before running the schema.
+    statement = ""
+    for line in schema.splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            db.execute(statement)
+            statement = ""
+    if statement.strip():
+        raise RuntimeError(f"Незавершённое выражение в {filename}")
+
+
+def close_db(error=None):
     db = g.pop("db", None)
     if db is not None:
         db.close()
 
 
-def init_db():
-    """Создаёт БД из schema.sql + учётные записи админа и редактора."""
-    app = current_app._get_current_object()
-    path = os.path.join(app.instance_path, DATABASE)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-
-    db = get_db()
-    _seed_db(db, app.root_path)
-    click.echo(f"БД инициализирована: {path}")
-
-
 @click.command("init-db")
+@with_appcontext
 def init_db_command():
-    """CLI: flask init-db — заново создаёт haski.db из schema.sql."""
-    init_db()
+    """Создаёт или обновляет SQLite без удаления данных."""
+    get_db()
+    click.echo(f"База данных готова: {_db_path()}")
+
+
+@click.command("set-admin")
+@click.argument("username")
+@click.password_option(help="Пароль администратора.")
+@with_appcontext
+def set_admin_command(username, password):
+    """Создаёт администратора или меняет его пароль."""
+    username = username.strip().lower()
+    if not 3 <= len(username) <= 64:
+        raise click.ClickException("Логин должен содержать от 3 до 64 символов.")
+    if not valid_new_password(password):
+        raise click.ClickException(
+            f"Укажите уникальный пароль длиной от {MIN_PASSWORD_LENGTH} до {MAX_PASSWORD_LENGTH} символов."
+        )
+
+    password_hash = generate_password_hash(password)
+    db = get_db()
+    with db:
+        db.execute(
+            "INSERT INTO admins (username, password_hash, role, display_name) "
+            "VALUES (?, ?, 'admin', ?) "
+            "ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, role = 'admin'",
+            (username, password_hash, username),
+        )
+    click.echo(f"У администратора «{username}» установлен пароль.")
 
 
 def init_app(app):
     app.teardown_appcontext(close_db)
     app.cli.add_command(init_db_command)
+    app.cli.add_command(set_admin_command)

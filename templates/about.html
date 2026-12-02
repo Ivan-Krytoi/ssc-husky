@@ -78,15 +78,15 @@
         <caption>Актуальные медальные строки из БД сайта</caption>
         <thead><tr><th scope="col">Место</th><th scope="col">Группа</th><th scope="col">Турнир</th></tr></thead>
         <tbody>
-          {% for m in medals %}<tr><td class="pos">{{ m.place }}</td><td>{{ m.group_name }}</td><td>{{ m.competition }}</td></tr>{% endfor %}
+          {% for m in medals %}
+          <tr><td class="pos">{{ m.place }}</td><td>{{ m.group_name }}</td><td>{{ m.competition }}</td></tr>
+          {% else %}
+          <tr><td colspan="3">Медальные результаты пока не добавлены.</td></tr>
+          {% endfor %}
         </tbody>
       </table>
     </div>
     <p style="margin-top: var(--sp-24)"><a class="btn btn--primary" href="{{ url_for('forms.join') }}">Хочу в «Хаски» — записаться</a></p>
   </div>
 </section>
-{% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=1) }}"></script>
 {% endblock %}

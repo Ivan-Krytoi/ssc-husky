@@ -4,15 +4,37 @@
 # клик по карточке ведёт в соответствующий раздел сайта).
 # ============================================================
 import os
-from flask import Blueprint, current_app, render_template, session, url_for
+from pathlib import Path
+
+from flask import Blueprint, abort, current_app, render_template, send_from_directory, session, url_for
 
 from db import get_db
+from media import DEFAULT_NEWS_IMAGE, image_url, send_uploaded_image
 
 bp = Blueprint("pages", __name__)
+LEADER_PHOTO_EXTS = (".jpg", ".jpeg", ".png", ".webp")
+RESULTS_ORDER = ("substr(updated_at, 7, 4) DESC, substr(updated_at, 4, 2) DESC, "
+                 "substr(updated_at, 1, 2) DESC, place, id DESC")
 
 
 def _q(sql, *args):
     return get_db().execute(sql, args).fetchall()
+
+
+def _leader_upload_dir():
+    return Path(current_app.config["DATA_DIR"]) / "leaders"
+
+
+@bp.get("/media/leaders/<filename>")
+def leader_photo(filename):
+    if Path(filename).suffix.lower() not in LEADER_PHOTO_EXTS:
+        abort(404)
+    return send_from_directory(_leader_upload_dir(), filename)
+
+
+@bp.get("/media/<collection>/<filename>")
+def uploaded_image(collection, filename):
+    return send_uploaded_image(collection, filename)
 
 
 def _resolve_leader_photo(row):
@@ -21,11 +43,13 @@ def _resolve_leader_photo(row):
     if photo:
         if photo.startswith(("http://", "https://", "/")):
             return photo
+        if (_leader_upload_dir() / photo).is_file():
+            return url_for("pages.leader_photo", filename=photo)
         return url_for("static", filename=f"assets/leaders/{photo}")
 
     slug = row["slug"]
     leaders_dir = os.path.join(current_app.root_path, "static", "assets", "leaders")
-    for ext in (".jpg", ".jpeg", ".png", ".webp"):
+    for ext in LEADER_PHOTO_EXTS:
         fname = f"{slug}{ext}"
         if os.path.isfile(os.path.join(leaders_dir, fname)):
             return url_for("static", filename=f"assets/leaders/{fname}")
@@ -40,9 +64,9 @@ def index():
         " WHERE status IN ('done','soon','tbd') ORDER BY sort LIMIT 4"
     )
     medals = _q(
-        "SELECT * FROM results ORDER BY updated_at DESC, place ASC LIMIT 3"
+        f"SELECT * FROM results ORDER BY {RESULTS_ORDER} LIMIT 3"
     )
-    news = _q("SELECT * FROM news ORDER BY sort LIMIT 3")
+    news = _q("SELECT * FROM news ORDER BY sort, id DESC LIMIT 3")
     stats = _q("SELECT * FROM stats ORDER BY key")
     return render_template(
         "index.html",
@@ -56,7 +80,7 @@ def index():
 
 @bp.route("/about/")
 def about():
-    medals = _q("SELECT * FROM results ORDER BY updated_at DESC, place ASC LIMIT 3")
+    medals = _q(f"SELECT * FROM results WHERE place BETWEEN 1 AND 3 ORDER BY {RESULTS_ORDER}")
     leader_rows = _q("SELECT * FROM leaders ORDER BY sort, id")
     leaders = []
     for r in leader_rows:
@@ -95,14 +119,17 @@ def schedule():
 
 @bp.route("/results/")
 def results():
-    medals = _q("SELECT * FROM results ORDER BY updated_at DESC, place ASC")
+    medals = _q(f"SELECT * FROM results ORDER BY {RESULTS_ORDER}")
     stats = _q("SELECT * FROM stats ORDER BY key")
     return render_template("results.html", medals=medals, stats=stats)
 
 
 @bp.route("/news/")
 def news():
-    news_list = _q("SELECT * FROM news ORDER BY sort")
+    news_list = [
+        dict(row, image_url=image_url("news", row["image"] or DEFAULT_NEWS_IMAGE))
+        for row in _q("SELECT * FROM news ORDER BY sort, id DESC")
+    ]
     return render_template("news.html", news_list=news_list)
 
 
@@ -121,99 +148,18 @@ ALBUM_CATS = [
     ("cross",      "Кросс"),
 ]
 
-ALBUM_PHOTOS = [
-    {"file": "imidj_457239054.jpg", "cat": "team", "featured": True,
-     "title": "Сборная клуба в клубной форме",
-     "alt": "Групповой портрет команды ССК «Хаски» в клубной форме на белом студийном фоне"},
-    {"file": "imidj_457239021.jpg", "cat": "team",
-     "title": "Настроение клуба",
-     "alt": "Студия: четыре студента смеются в обнимку на фоне зелёного мха"},
-    {"file": "imidj_457239024.jpg", "cat": "team",
-     "title": "Спорт — часть жизни",
-     "alt": "Портрет студента с футбольным мячом на ладони в студии"},
-    {"file": "imidj_457239034.jpg", "cat": "team",
-     "title": "Куча-мала в студии",
-     "alt": "Весёлая группа студентов обнимается, один показывает жест «ок»"},
-    {"file": "foot_457239646.jpg", "cat": "football",
-     "title": "Спартакиада вуза: общий кадр",
-     "alt": "Сводные команды спартакиады ЮУТУ на футбольном поле с мячом"},
-    {"file": "foot_457239675.jpg", "cat": "football",
-     "title": "Судья в фирменной форме",
-     "alt": "Арбитр в голубой накидке «Хаски» на фоне играющих команд"},
-    {"file": "foot_457239639.jpg", "cat": "football",
-     "title": "Инструктаж перед туром",
-     "alt": "Тренер объясняет план игры команде в жёлтых манишках"},
-    {"file": "foot_457239684.jpg", "cat": "football",
-     "title": "Вратарь вводит мяч в игру",
-     "alt": "Вратарь в розовой форме готовится передать мяч на поле"},
-    {"file": "vol_457239402.jpg", "cat": "volleyball",
-     "title": "Награждение финалистов",
-     "alt": "Вручение диплома и сувенира волейболистам на краю площадки"},
-    {"file": "vol_457239441.jpg", "cat": "volleyball",
-     "title": "Медалисты с тренером",
-     "alt": "Медалисты волейбольного финала стоят рядом с наставником"},
-    {"file": "vol_457239442.jpg", "cat": "volleyball",
-     "title": "Команда-финалист у сетки",
-     "alt": "Девушки в чёрной форме с медалями обнимаются у волейбольной сетки"},
-    {"file": "vol_457239404.jpg", "cat": "volleyball",
-     "title": "Тренировочный тур в зале",
-     "alt": "Игроки в зелёных манишках разминаются на тренировке волейболом в зале"},
-    {"file": "tennis_457239141.jpg", "cat": "tennis",
-     "title": "Чемпионат клуба по настольному теннису",
-     "alt": "Игрок у теннисного стола, за партой наблюдающие зрители"},
-    {"file": "tennis_457239151.jpg", "cat": "tennis",
-     "title": "Удар форхендом",
-     "alt": "Игрок исполняет удар форхендом красной ракеткой над столом"},
-    {"file": "tennis_457239162.jpg", "cat": "tennis",
-     "title": "Эмоции победы",
-     "alt": "Игрок в красной футболке обнимает товарища после выигрыша партии"},
-    {"file": "tennis_457239176.jpg", "cat": "tennis",
-     "title": "Трибуны фанатеют",
-     "alt": "Болельщик аплодирует после яркого розыгрыша"},
-    {"file": "fidget_457239196.jpg", "cat": "fidgetal",
-     "title": "Поддержка на турнире",
-     "alt": "Студенческая группа поддержки с синими помпонами у трибун зала"},
-    {"file": "fidget_457239229.jpg", "cat": "fidgetal",
-     "title": "Награды турнира «Баскетбол»",
-     "alt": "Кубки и баскетбольный мяч на полу игрового зала"},
-    {"file": "fidget_457239231.jpg", "cat": "fidgetal",
-     "title": "Данк в игровой зал",
-     "alt": "Игрок в чёрной форме выполняет данк в прыжке к кольцу"},
-    {"file": "fidget_457239233.jpg", "cat": "fidgetal",
-     "title": "Победители фиджитал-турнира",
-     "alt": "Два игрока с медалями и грамотой фиджитал-турнира"},
-    {"file": "darts_457239101.jpg", "cat": "darts",
-     "title": "Момент броска",
-     "alt": "Девушка выпускает дротик по мишени в спортзале"},
-    {"file": "darts_457239115.jpg", "cat": "darts",
-     "title": "Командный зачёт дартс",
-     "alt": "Команда дартсменов с дипломами на фоне мишени"},
-    {"file": "darts_457239122.jpg", "cat": "darts",
-     "title": "Призёры чемпионата по дартс",
-     "alt": "Группа победителей чемпионата по дартс с дипломами"},
-    {"file": "cross_457239792.jpg", "cat": "cross",
-     "title": "Кросс Универсиады: темп",
-     "alt": "Бегун с номером 178 бежит по лесной дистанции"},
-    {"file": "cross_457239795.jpg", "cat": "cross",
-     "title": "Сборная клуба на кроссе",
-     "alt": "Команда «Хаски» с флагами Универсиады и баннером клуба"},
-    {"file": "cross_457239800.jpg", "cat": "cross",
-     "title": "Перед стартом",
-     "alt": "Шеренга бегунов в номерах ждёт стартовый выстрел"},
-]
-
-
 @bp.route("/album/")
 def album():
-    featured = next((p for p in ALBUM_PHOTOS if p.get("featured")), None)
-    photos = [p for p in ALBUM_PHOTOS if not p.get("featured")]
     cat_names = dict(ALBUM_CATS)
-    for p in ALBUM_PHOTOS:
-        p["cat_name"] = cat_names[p["cat"]]
+    all_photos = [
+        dict(photo, cat_name=cat_names[photo["cat"]], image_url=image_url("album", photo["file"]))
+        for photo in _q("SELECT * FROM album ORDER BY sort, id")
+    ]
+    featured = next((photo for photo in all_photos if photo["featured"]), None)
     return render_template(
         "album.html",
         cats=ALBUM_CATS,
-        photos=photos,
+        photos=[photo for photo in all_photos if not photo["featured"]],
         featured=featured,
-        total=len(ALBUM_PHOTOS),
+        total=len(all_photos),
     )

@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {% block title %}Результаты — {{ config.TITLE_SUFFIX }}{% endblock %}
 
 {% block content %}
@@ -8,12 +7,8 @@
     <div class="section__head">
       <p class="overline">Раздел · Результаты</p>
       <h1 id="res-title">Результаты и медали</h1>
-      <p class="section__lead">Честные цифры из протоколов клуба. Очки внутреннего зачёта — пометка «[уточняется]», пока не свёрены протоколы.</p>
+      <p class="section__lead">Результаты турниров и спартакиады по протоколам клуба.</p>
     </div>
-
-    <span class="badge badge--win" style="font-size: 14px; padding: 8px 14px">
-      {{ icon('medal', 'svg-icon svg-inline') }} 1 место — баскетбол 3×3, областная Универсиада 2026
-    </span>
 
     <!-- Счётчики клуба -->
     <ul class="stats" style="margin-top: var(--sp-24)">
@@ -25,11 +20,11 @@
     {% if medals %}
     <div class="table-wrap" style="margin-top: var(--sp-32)">
       <table class="table">
-        <caption>Турнирная таблица внутренней спартакиады · обновлено {{ medals[0].updated_at }}</caption>
-        <thead><tr><th scope="col">Место</th><th scope="col">Группа</th><th scope="col">Очки</th><th scope="col">Этап</th></tr></thead>
+        <caption>Турнирные результаты{% if medals[0].updated_at %} · обновлено {{ medals[0].updated_at }}{% endif %}</caption>
+        <thead><tr><th scope="col">Место</th><th scope="col">Турнир</th><th scope="col">Команда или группа</th><th scope="col">Очки</th><th scope="col">Этап</th></tr></thead>
         <tbody>
           {% for m in medals %}
-          <tr><td class="pos">{{ m.place }}</td><td>{{ m.group_name }}</td><td>{{ m.points }}</td><td>{{ m.note }}</td></tr>
+          <tr><td class="pos">{{ m.place }}</td><td>{{ m.competition }}</td><td>{{ m.group_name }}</td><td>{{ m.points or '—' }}</td><td>{{ m.note or '—' }}</td></tr>
           {% endfor %}
         </tbody>
       </table>

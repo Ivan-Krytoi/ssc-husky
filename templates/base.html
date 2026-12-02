@@ -23,7 +23,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v=3) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=4) }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css', v=5) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css', v=7) }}">
   {% block css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -88,6 +88,7 @@
         <a href="https://vk.ru/ssc_husky_official" rel="noopener">ВКонтакте</a><br>
         <a href="https://vk.ru/asb.tankograd" rel="noopener">Трансляции матчей</a><br>
         <a href="{{ url_for('forms.join') }}">Форма записи</a><br>
+        <a href="{{ url_for('forms.consent') }}">Согласие на обработку персональных данных</a><br>
         <a class="footer__admin-link" href="{{ url_for('admin.dashboard') }}">
           {{ icon('lock', 'svg-icon svg-inline') }} Управление расписанием
         </a>

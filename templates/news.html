@@ -14,15 +14,15 @@
     <div class="cards news">
       {% for n in news_list %}
       <article class="card news-card">
-        <img class="news-card__img" src="{{ url_for('static', filename='assets/' + n.image) }}" width="640" height="256"
+        <img class="news-card__img" src="{{ n.image_url }}" width="640" height="256"
              alt="Фото к новости: {{ n.title }}" loading="lazy">
         <div class="news-card__body">
           <header>
             <p class="news-card__date">{{ n.date }} · {{ n.category }}</p>
             <h2 class="card__title" style="font-size: var(--fs-h3)">{{ n.title }}</h2>
           </header>
-          <p>{{ n.body }}</p>
-          <a class="btn btn--secondary" href="https://vk.ru/ssc_husky_official" rel="noopener">Обсудить в ВК <span class="arrow" aria-hidden="true">→</span></a>
+          <p class="news-card__text">{{ n.body }}</p>
+          <a class="btn btn--secondary" href="{{ n.vk_url or 'https://vk.ru/ssc_husky_official' }}" rel="noopener">Обсудить в ВК <span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </article>
       {% endfor %}

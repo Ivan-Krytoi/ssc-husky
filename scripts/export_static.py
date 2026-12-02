@@ -6,8 +6,7 @@
 
 Правила, сложившиеся в репо:
   • страницы кладутся в папки: /album/ -> album/index.html;
-  • <html lang="ru"> помечается атрибутом data-static="1" (активирует облачную
-    подгрузку расписания и облачную админку через Supabase);
+  • страницы записи и админки ведут на основной сайт;
   • внутренние href/src "/..." переписываются в "/ssc-husky/..." (базовый путь Pages);
   • static/ копируется целиком (картинки, css, js).
 Запускать при поднятом живом сервере не нужно — рендер идёт через test_client.
@@ -16,19 +15,22 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app import app  # noqa: E402
+from app import create_app  # noqa: E402
+from routes.forms import CONSENT_VERSIONS  # noqa: E402
 
 BASE = "/ssc-husky"          # префикс GitHub Pages (имя репозитория)
-PAGES = ["", "about", "partners", "sport", "schedule", "results", "news", "album", "join", "admin"]
+PAGES = [
+    "", "about", "partners", "sport", "schedule", "results", "news", "album",
+    "join", "admin", "consent", *(f"consent/{version}" for version in CONSENT_VERSIONS),
+]
 
 
 def rewrite(html: str) -> str:
-    # помечаем статическую сборку для cloud-schedule.js и cloud-admin.js
-    html = html.replace('<html lang="ru">', '<html lang="ru" data-static="1">', 1)
     # внутренние ссылки и статика -> /ssc-husky/...
     html = re.sub(r'(href|src|action)="/(?!ssc-husky/|https?://|mailto:|tel:)([^"]*)"',
                   r'\1="%s/\2"' % BASE, html)
@@ -41,15 +43,14 @@ def main(out_dir: str) -> None:
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
-    app.config.update(SERVER_NAME="localhost")
-    with app.app_context():
+    with TemporaryDirectory(prefix="husky-static-") as data_dir:
+        app = create_app({"DATA_DIR": Path(data_dir), "STATIC_EXPORT": True, "TRUSTED_HOSTS": None})
         client = app.test_client()
         for page in PAGES:
             url = "/" if page == "" else ("/" + page + "/")
             resp = client.get(url)
             if resp.status_code != 200:
-                print(f"[skip] {url} -> HTTP {resp.status_code}")
-                continue
+                raise RuntimeError(f"Ошибка экспорта {url}: HTTP {resp.status_code}")
             html = rewrite(resp.get_data(as_text=True))
             folder = out if page == "" else (out / page)
             folder.mkdir(parents=True, exist_ok=True)

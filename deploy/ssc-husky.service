@@ -1,0 +1,21 @@
+[Unit]
+Description=SSC Husky Flask application
+After=network.target
+
+[Service]
+User=ssc-husky
+Group=ssc-husky
+WorkingDirectory=/opt/ssc-husky
+EnvironmentFile=/etc/ssc-husky.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+StateDirectory=ssc-husky
+StateDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=true
+ExecStartPre=/opt/ssc-husky/.venv/bin/flask --app app init-db
+ExecStart=/opt/ssc-husky/.venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --threads 2 --forwarded-allow-ips=127.0.0.1 app:app
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

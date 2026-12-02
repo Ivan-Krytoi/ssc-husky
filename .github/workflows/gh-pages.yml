@@ -23,7 +23,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           pip install -r requirements.txt
-          FLASK_APP=app flask init-db
           python scripts/export_static.py /tmp/gh-pages-out
           cd /tmp/gh-pages-out
           touch .nojekyll

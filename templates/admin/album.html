@@ -1,0 +1,36 @@
+{% from "admin/_fields.html" import input, photo_field, delete_button with context %}
+<h2 style="font-size: var(--fs-h3)">Альбом</h2>
+<div class="admin-stack">
+  {% for entry in [none] + entries %}
+  {% set row = entry or {} %}
+  {% set prefix = 'photo-' ~ (row.id if entry else 'new') %}
+  <div class="card admin-row-card">
+    <h3>{{ row.title if entry else 'Добавить фото' }}</h3>
+    {% if entry %}
+    <img class="admin-content-image" src="{{ row.image_url }}" alt="{{ row.alt }}" width="160" height="100" loading="lazy">
+    {% endif %}
+    <form method="post" action="{{ url_for('admin_content.save_photo', item_id=row.id if entry else none) }}" class="admin-grid-form" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      {{ input('title', 'Подпись', prefix, row.title or '', required=true) }}
+      <div class="field">
+        <label for="{{ prefix }}-cat">Категория</label>
+        <select class="select" id="{{ prefix }}-cat" name="cat" required>
+          {% for category, label in categories %}
+          <option value="{{ category }}"{% if row.cat == category %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {{ input('alt', 'Описание снимка', prefix, row.alt or '') }}
+      {{ input('sort', 'Порядок', prefix, row.sort if entry else (entries[-1].sort + 1 if entries else 1), type='number') }}
+      {{ photo_field(prefix, required=not entry, label='Заменить фото' if entry else 'Фото') }}
+      <div class="field">
+        <label for="{{ prefix }}-featured"><input id="{{ prefix }}-featured" type="checkbox" name="featured" value="1"{% if row.featured %} checked{% endif %}> На обложку альбома</label>
+      </div>
+      <div class="admin-grid-form__submit">
+        <button class="btn btn--primary" type="submit">{{ 'Сохранить' if entry else 'Добавить фото' }}</button>
+      </div>
+    </form>
+    {% if entry %}{{ delete_button('album', row.id, 'Удалить это фото из альбома?') }}{% endif %}
+  </div>
+  {% endfor %}
+</div>

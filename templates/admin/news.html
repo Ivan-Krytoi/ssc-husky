@@ -1,0 +1,36 @@
+{% from "admin/_fields.html" import input, photo_field, delete_button with context %}
+<h2 style="font-size: var(--fs-h3)">Новости, фото и трансляции</h2>
+<div class="admin-stack">
+  {% for entry in [none] + entries %}
+  {% set row = entry or {} %}
+  {% set prefix = 'news-' ~ (row.id if entry else 'new') %}
+  <div class="card admin-row-card">
+    <h3>{{ row.title if entry else 'Добавить новость' }}</h3>
+    {% if entry %}
+    <img class="admin-content-image" src="{{ row.image_url }}" alt="" width="160" height="100" loading="lazy">
+    {% endif %}
+    <form method="post" action="{{ url_for('admin_content.save_news', item_id=row.id if entry else none) }}" class="admin-grid-form" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      {{ input('title', 'Заголовок', prefix, row.title or '', required=true) }}
+      {{ input('category', 'Рубрика', prefix, row.category or '', required=true) }}
+      {{ input('date', 'Дата', prefix, row.date or '', required=true, placeholder='ДД.ММ.ГГГГ') }}
+      {{ input('sort', 'Порядок', prefix, row.sort if entry else 0, type='number') }}
+      <div class="field admin-content-body">
+        <label for="{{ prefix }}-body">Текст новости</label>
+        <textarea class="input" id="{{ prefix }}-body" name="body" rows="4" required>{{ row.body or '' }}</textarea>
+      </div>
+      {{ input('vk_url', 'Ссылка для «Обсудить в ВК»', prefix, row.vk_url or '', type='url', placeholder='https://vk.ru/wall-…') }}
+      {{ photo_field(prefix, label='Заменить фото' if entry else 'Фото (необязательно)') }}
+      {% if entry %}
+      <div class="field">
+        <label for="{{ prefix }}-reset-image"><input id="{{ prefix }}-reset-image" type="checkbox" name="reset_image" value="1"> Вернуть обложку клуба</label>
+      </div>
+      {% endif %}
+      <div class="admin-grid-form__submit">
+        <button class="btn btn--primary" type="submit">{{ 'Сохранить' if entry else 'Добавить новость' }}</button>
+      </div>
+    </form>
+    {% if entry %}{{ delete_button('news', row.id, 'Удалить эту новость?') }}{% endif %}
+  </div>
+  {% endfor %}
+</div>

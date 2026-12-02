@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{% block title %}Управление расписанием — {{ config.TITLE_SUFFIX }}{% endblock %}
+{% block title %}Панель управления — {{ config.TITLE_SUFFIX }}{% endblock %}
 
 {% block content %}
 <section class="section" aria-labelledby="admin-title">
@@ -15,38 +15,40 @@
       {% endif %}
     {% endwith %}
 
-    <div id="cloudAdminMount" hidden></div>
-
-    <div id="flaskAdminRoot">
-    {% if not current_user %}
+    {% if config.STATIC_EXPORT %}
+      <div class="admin-auth-card card">
+        <h1 id="admin-title">Панель управления</h1>
+        <p>Панель для организаторов клуба доступна на основном сайте.</p>
+        <p><a class="btn btn--primary" href="{{ config.PUBLIC_URL }}{{ url_for('admin.dashboard') }}">Открыть панель управления</a></p>
+      </div>
+    {% elif not current_user %}
       <div class="admin-auth-card card">
         <div class="section__head" style="margin-bottom: var(--sp-16)">
           <p class="overline">Закрытый раздел · Организаторы клуба</p>
-          <h1 id="admin-title" style="font-size: var(--fs-h2)">Вход в управление расписанием</h1>
+          <h1 id="admin-title" style="font-size: var(--fs-h2)">Вход в панель управления</h1>
           <p class="section__lead">Войдите под учётной записью администратора или редактора, которому выдан доступ.</p>
         </div>
 
         <form method="post" action="{{ url_for('admin.login') }}" class="admin-login-form">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="tab" value="{{ active_tab }}">
           <div class="field">
             <label for="adm-user">Логин</label>
-            <input class="input" id="adm-user" name="username" type="text" required autocomplete="username" placeholder="admin или editor">
+            <input class="input" id="adm-user" name="username" type="text" required autocomplete="username" maxlength="64">
           </div>
           <div class="field">
             <label for="adm-pass">Пароль</label>
-            <input class="input" id="adm-pass" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+            <input class="input" id="adm-pass" name="password" type="password" required autocomplete="current-password">
           </div>
           <button class="btn btn--primary" type="submit">{{ icon('lock', 'svg-icon svg-inline') }} Войти в панель</button>
         </form>
 
-        <p class="field__hint" style="margin-top: var(--sp-16); margin-bottom: 0">
-          Демо-доступ для проверки жюри: <code>admin</code> / <code>haski-demo-2026</code> (полный доступ + управление редакторами) или <code>editor</code> / <code>haski-editor-2026</code> (редактор расписания).
-        </p>
       </div>
     {% else %}
       <div class="admin-topbar">
         <div>
           <p class="overline" style="margin-bottom: var(--sp-4)">Панель управления · ССК «Хаски»</p>
-          <h1 id="admin-title" style="font-size: var(--fs-h2); margin-bottom: var(--sp-4)">Редактирование расписания и контента</h1>
+          <h1 id="admin-title" style="font-size: var(--fs-h2); margin-bottom: var(--sp-4)">Панель управления</h1>
           <p class="field__hint" style="margin: 0">
             Вы вошли как <b>{{ current_user.display_name or current_user.username }}</b>
             <span class="badge {% if current_user.role == 'admin' %}badge--uni{% endif %}" style="margin-left: var(--sp-8)">
@@ -57,6 +59,7 @@
         <div class="admin-topbar__actions">
           <a class="btn btn--secondary" href="{{ url_for('pages.schedule') }}">Открыть календарь →</a>
           <form method="post" action="{{ url_for('admin.logout') }}" style="margin: 0">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn--danger" type="submit">Выйти</button>
           </form>
         </div>
@@ -64,21 +67,30 @@
 
       <!-- Вкладки админ-панели -->
       <nav class="chips admin-tabs" aria-label="Разделы панели управления">
-        <a class="chip {% if active_tab == 'trainings' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='trainings') }}">
-          {{ icon('clock', 'svg-icon svg-inline') }} Расписание секций ({{ trainings|length }})
+        <a class="chip {% if active_tab == 'trainings' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='trainings') }}"{% if active_tab == 'trainings' %} aria-current="page"{% endif %}>
+          {{ icon('clock', 'svg-icon svg-inline') }} Расписание секций
         </a>
-        <a class="chip {% if active_tab == 'events' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='events') }}">
-          {{ icon('calendar', 'svg-icon svg-inline') }} События и турниры ({{ events|length }})
+        <a class="chip {% if active_tab == 'events' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='events') }}"{% if active_tab == 'events' %} aria-current="page"{% endif %}>
+          {{ icon('calendar', 'svg-icon svg-inline') }} События и турниры
         </a>
-        <a class="chip {% if active_tab == 'leaders' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='leaders') }}">
+        <a class="chip {% if active_tab == 'leaders' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='leaders') }}"{% if active_tab == 'leaders' %} aria-current="page"{% endif %}>
           {{ icon('user', 'svg-icon svg-inline') }} Фото руководителей
         </a>
-        <a class="chip {% if active_tab == 'applications' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='applications') }}">
-          {{ icon('form', 'svg-icon svg-inline') }} Заявки ({{ applications|length }})
-        </a>
         {% if current_user.role == 'admin' %}
-        <a class="chip {% if active_tab == 'access' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='access') }}">
-          {{ icon('shield', 'svg-icon svg-inline') }} Права доступа ({{ users|length }})
+        <a class="chip {% if active_tab == 'results' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='results') }}"{% if active_tab == 'results' %} aria-current="page"{% endif %}>
+          {{ icon('medal', 'svg-icon svg-inline') }} Результаты и медали
+        </a>
+        <a class="chip {% if active_tab == 'album' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='album') }}"{% if active_tab == 'album' %} aria-current="page"{% endif %}>
+          {{ icon('camera', 'svg-icon svg-inline') }} Альбом
+        </a>
+        <a class="chip {% if active_tab == 'news' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='news') }}"{% if active_tab == 'news' %} aria-current="page"{% endif %}>
+          {{ icon('form', 'svg-icon svg-inline') }} Новости
+        </a>
+        <a class="chip {% if active_tab == 'applications' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='applications') }}"{% if active_tab == 'applications' %} aria-current="page"{% endif %}>
+          {{ icon('form', 'svg-icon svg-inline') }} Заявки
+        </a>
+        <a class="chip {% if active_tab == 'access' %}chip--active{% endif %}" href="{{ url_for('admin.dashboard', tab='access') }}"{% if active_tab == 'access' %} aria-current="page"{% endif %}>
+          {{ icon('shield', 'svg-icon svg-inline') }} Права доступа
         </a>
         {% endif %}
       </nav>
@@ -88,6 +100,7 @@
       <div class="card admin-panel">
         <h2 style="font-size: var(--fs-h3)">Добавить тренировку в расписание</h2>
         <form method="post" action="{{ url_for('admin.add_training') }}" class="admin-grid-form">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <div class="field">
             <label for="nt-day">День недели</label>
             <select class="select" id="nt-day" name="day_of_week" required>
@@ -132,6 +145,7 @@
         {% for t in trainings %}
         <div class="card admin-row-card">
           <form method="post" action="{{ url_for('admin.update_training', item_id=t.id) }}" class="admin-grid-form">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <div class="field">
               <label>День недели</label>
               <select class="select" name="day_of_week" required>
@@ -169,6 +183,7 @@
             </div>
           </form>
           <form method="post" action="{{ url_for('admin.delete_training', item_id=t.id) }}" class="admin-delete-inline">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn--danger" type="submit" onclick="return confirm('Удалить этот слот расписания?')">
               {{ icon('trash', 'svg-icon svg-inline') }} Удалить
             </button>
@@ -183,6 +198,7 @@
       <div class="admin-stack">
         {% for d in disciplines %}
         <form method="post" action="{{ url_for('admin.update_discipline', item_id=d.id) }}" class="card admin-disc-row">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <div class="admin-disc-row__title">
             {{ icon(d.icon, 'svg-icon') }}
             <b>{{ d.name }}</b>
@@ -205,6 +221,7 @@
       <div class="card admin-panel">
         <h2 style="font-size: var(--fs-h3)">Добавить событие или турнир</h2>
         <form method="post" action="{{ url_for('admin.add_event') }}" class="admin-grid-form">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <div class="field">
             <label for="ne-title">Название события</label>
             <input class="input" id="ne-title" name="title" type="text" required placeholder="Спартакиада · волейбол">
@@ -248,6 +265,7 @@
         {% for e in events %}
         <div class="card admin-row-card">
           <form method="post" action="{{ url_for('admin.update_event', item_id=e.id) }}" class="admin-grid-form">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <div class="field">
               <label>Название</label>
               <input class="input" name="title" type="text" required value="{{ e.title }}">
@@ -285,6 +303,7 @@
             </div>
           </form>
           <form method="post" action="{{ url_for('admin.delete_event', item_id=e.id) }}" class="admin-delete-inline">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <button class="btn btn--danger" type="submit" onclick="return confirm('Удалить это событие из календаря?')">
               {{ icon('trash', 'svg-icon svg-inline') }} Удалить
             </button>
@@ -302,6 +321,7 @@
       <div class="admin-stack">
         {% for l in leaders %}
         <form method="post" action="{{ url_for('admin.update_leader', item_id=l.id) }}" enctype="multipart/form-data" class="card admin-leader-form">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <div class="admin-leader-form__preview">
             {% if l.photo_url %}
               <img src="{{ l.photo_url }}" alt="{{ l.name }}" width="96" height="112">
@@ -334,19 +354,23 @@
         {% endfor %}
       </div>
 
-      {% elif active_tab == 'applications' %}
+      {% elif active_tab in ('results', 'album', 'news') and current_user.role == 'admin' %}
+        {% include 'admin/' ~ active_tab ~ '.html' %}
+      {% elif active_tab == 'applications' and current_user.role == 'admin' %}
       <!-- ============ 4. ЗАЯВКИ С ФОРМЫ ============ -->
-      <h2 style="font-size: var(--fs-h3)">Последние заявки на пробное занятие</h2>
+      <h2 style="font-size: var(--fs-h3)">Заявки на пробное занятие</h2>
       <div class="table-wrap">
         <table class="table">
+          <caption>Всего заявок {{ application_total }}</caption>
           <thead>
             <tr>
-              <th scope="col">ID</th>
-              <th scope="col">Дата</th>
+              <th scope="col">№</th>
+              <th scope="col">Дата заявки (UTC)</th>
               <th scope="col">Имя и фамилия</th>
-              <th scope="col">Группа</th>
+              <th scope="col">Вуз/группа</th>
               <th scope="col">Дисциплина</th>
               <th scope="col">Контакт</th>
+              <th scope="col">Согласие (UTC)</th>
             </tr>
           </thead>
           <tbody>
@@ -357,34 +381,58 @@
               <td>{{ a.name }}</td>
               <td>{{ a.group_name }}</td>
               <td><span class="badge">{{ a.discipline }}</span></td>
-              <td>{{ a.contact }}</td>
+              <td class="admin-app-contact">{{ a.contact }}</td>
+              <td>
+                {% if a.consent_at %}
+                  <time datetime="{{ a.consent_at }}">{{ a.consent_at.replace('T', ' ').removesuffix('Z') }}</time><br>
+                  {% if a.consent_version in consent_versions %}
+                  <a href="{{ url_for('forms.consent', version=a.consent_version) }}">Редакция {{ a.consent_version }}</a>
+                  {% else %}
+                  {{ a.consent_version }}
+                  {% endif %}
+                {% else %}
+                  <span class="field__hint">Отметка отсутствует</span>
+                {% endif %}
+              </td>
             </tr>
             {% else %}
-            <tr><td colspan="6">Пока нет отправленных заявок в локальной БД.</td></tr>
+            <tr><td colspan="7">Заявок пока нет.</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
+      {% if pages > 1 %}
+      <nav class="admin-pagination" aria-label="Страницы заявок">
+        {% if page > 1 %}
+        <a class="btn btn--secondary" rel="prev" href="{{ url_for('admin.dashboard', tab='applications', page=page-1) }}">Назад</a>
+        {% endif %}
+        <span>Страница {{ page }} из {{ pages }}</span>
+        {% if page < pages %}
+        <a class="btn btn--secondary" rel="next" href="{{ url_for('admin.dashboard', tab='applications', page=page+1) }}">Далее</a>
+        {% endif %}
+      </nav>
+      {% endif %}
 
       {% elif active_tab == 'access' and current_user.role == 'admin' %}
       <!-- ============ 5. УПРАВЛЕНИЕ ДОСТУПОМ ============ -->
       <div class="card admin-panel">
         <h2 style="font-size: var(--fs-h3)">Выдать доступ к редактированию расписания</h2>
         <p class="field__hint" style="margin-bottom: var(--sp-16)">
-          Создайте учётную запись для тренера, старосты секции или второго администратора. Роль «Редактор» позволяет полностью менять расписание и события без доступа к удалению других аккаунтов.
+          Редактор управляет расписанием, событиями и карточками руководителей. Просмотр заявок и управление доступом доступны администраторам.
         </p>
         <form method="post" action="{{ url_for('admin.add_user') }}" class="admin-grid-form">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <div class="field">
             <label for="nu-login">Логин (мин. 3 символа)</label>
-            <input class="input" id="nu-login" name="username" type="text" required minlength="3" placeholder="coach_volleyball">
+            <input class="input" id="nu-login" name="username" type="text" required minlength="3" maxlength="64" placeholder="coach_volleyball">
           </div>
           <div class="field">
             <label for="nu-name">Имя / подпись</label>
             <input class="input" id="nu-name" name="display_name" type="text" placeholder="Тренер по волейболу">
           </div>
           <div class="field">
-            <label for="nu-pass">Пароль (мин. 6 символов)</label>
-            <input class="input" id="nu-pass" name="password" type="password" required minlength="6" placeholder="Надёжный пароль">
+            <label for="nu-pass">Пароль (мин. {{ min_password_length }} символов)</label>
+            <input class="input" id="nu-pass" name="password" type="password" required minlength="{{ min_password_length }}" maxlength="{{ max_password_length }}" autocomplete="new-password">
           </div>
           <div class="field">
             <label for="nu-role">Уровень доступа</label>
@@ -412,12 +460,14 @@
           </div>
           <div class="admin-user-row__actions">
             <form method="post" action="{{ url_for('admin.reset_user_password', user_id=u.id) }}" class="admin-inline-pass">
-              <input class="input" name="password" type="password" required minlength="6" placeholder="Новый пароль">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <input class="input" name="password" type="password" required minlength="{{ min_password_length }}" maxlength="{{ max_password_length }}" autocomplete="new-password" aria-label="Новый пароль для {{ u.username }}" placeholder="Новый пароль">
               <button class="btn btn--secondary" type="submit">Сменить пароль</button>
             </form>
             {% if u.id != current_user.id %}
             <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" style="margin:0">
-              <button class="btn btn--danger" type="submit" onclick="return confirm('Отозвать доступ у пользователя {{ u.username }}?')">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--danger" type="submit" onclick="return confirm('Отозвать доступ у этого пользователя?')">
                 {{ icon('trash', 'svg-icon svg-inline') }} Отозвать
               </button>
             </form>
@@ -428,11 +478,6 @@
       </div>
       {% endif %}
     {% endif %}
-    </div>
   </div>
 </section>
-{% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/cloud-admin.js', v=1) }}"></script>
 {% endblock %}

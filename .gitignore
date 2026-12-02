@@ -5,7 +5,7 @@
 __pycache__/
 *.py[cod]
 
-# Локальная база SQLite — жюри создаёт её командой: flask init-db (из schema.sql)
+# Локальная база SQLite и загруженные фотографии
 instance/
 
 # Прочее

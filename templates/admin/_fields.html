@@ -1,0 +1,23 @@
+{% macro input(name, label, prefix, value='', type='text', required=false, placeholder='') -%}
+  <div class="field">
+    <label for="{{ prefix }}-{{ name }}">{{ label }}</label>
+    <input class="input" id="{{ prefix }}-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value }}"
+           {% if required %}required{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}>
+  </div>
+{%- endmacro %}
+
+{% macro photo_field(prefix, required=false, label='Фото') -%}
+  <div class="field">
+    <label for="{{ prefix }}-image">{{ label }}</label>
+    <input class="input" id="{{ prefix }}-image" name="image" type="file"
+           accept="image/jpeg,image/png,image/webp" {% if required %}required{% endif %}>
+    <p class="field__hint">JPG, PNG или WebP, до 8 МБ и 24 Мп</p>
+  </div>
+{%- endmacro %}
+
+{% macro delete_button(section, id, question) -%}
+  <form method="post" action="{{ url_for('admin_content.delete_record', section=section, item_id=id) }}" class="admin-delete-inline">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn--danger" type="submit" onclick="return confirm('{{ question }}')">Удалить</button>
+  </form>
+{%- endmacro %}

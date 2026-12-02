@@ -8,7 +8,6 @@
 PRAGMA foreign_keys = ON;
 
 -- ---------- Дисциплины клуба (6 шт., сид) ----------
-DROP TABLE IF EXISTS disciplines;
 CREATE TABLE disciplines (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   slug          TEXT NOT NULL UNIQUE,     -- football / basket3x3 ...
@@ -21,7 +20,6 @@ CREATE TABLE disciplines (
 );
 
 -- ---------- Еженедельное расписание тренировок ----------
-DROP TABLE IF EXISTS trainings;
 CREATE TABLE trainings (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   day_of_week TEXT NOT NULL,              -- «Понедельник» .. «Воскресенье»
@@ -34,7 +32,6 @@ CREATE TABLE trainings (
 );
 
 -- ---------- События календаря ----------
-DROP TABLE IF EXISTS events;
 CREATE TABLE events (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   title      TEXT NOT NULL,
@@ -47,7 +44,6 @@ CREATE TABLE events (
 );
 
 -- ---------- Результаты (медали спартакиады и турниров) ----------
-DROP TABLE IF EXISTS results;
 CREATE TABLE results (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   competition  TEXT NOT NULL,
@@ -59,7 +55,6 @@ CREATE TABLE results (
 );
 
 -- ---------- Достижения в цифрах (счётчики главной) ----------
-DROP TABLE IF EXISTS stats;
 CREATE TABLE stats (
   key    TEXT PRIMARY KEY,
   value  INTEGER NOT NULL,
@@ -68,7 +63,6 @@ CREATE TABLE stats (
 );
 
 -- ---------- Новости клуба ----------
-DROP TABLE IF EXISTS news;
 CREATE TABLE news (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,
   date     TEXT NOT NULL,
@@ -80,7 +74,6 @@ CREATE TABLE news (
 );
 
 -- ---------- Руководство клуба ----------
-DROP TABLE IF EXISTS leaders;
 CREATE TABLE leaders (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,
   slug     TEXT NOT NULL UNIQUE,
@@ -92,7 +85,6 @@ CREATE TABLE leaders (
 );
 
 -- ---------- Партнёры клуба ----------
-DROP TABLE IF EXISTS partners;
 CREATE TABLE partners (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   slug        TEXT NOT NULL UNIQUE,
@@ -105,19 +97,19 @@ CREATE TABLE partners (
 );
 
 -- ---------- Заявки на пробное занятие (форма записи → БД) ----------
-DROP TABLE IF EXISTS applications;
 CREATE TABLE applications (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  name       TEXT NOT NULL,
-  group_name TEXT NOT NULL,
-  discipline TEXT NOT NULL,
-  contact    TEXT NOT NULL,
-  status     TEXT NOT NULL DEFAULT 'Новая'
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  name            TEXT NOT NULL,
+  group_name      TEXT NOT NULL,
+  discipline      TEXT NOT NULL,
+  contact         TEXT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'Новая',
+  consent_at      TEXT,
+  consent_version TEXT
 );
 
 -- ---------- Обратная связь (страница контактов) ----------
-DROP TABLE IF EXISTS messages;
 CREATE TABLE messages (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -127,7 +119,6 @@ CREATE TABLE messages (
 );
 
 -- ---------- Администраторы и редакторы расписания ----------
-DROP TABLE IF EXISTS admins;
 CREATE TABLE admins (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   username      TEXT NOT NULL UNIQUE,

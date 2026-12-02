@@ -1,0 +1,25 @@
+{% from "admin/_fields.html" import input, delete_button with context %}
+<h2 style="font-size: var(--fs-h3)">Результаты и медали</h2>
+<p>Записи с 1-го по 3-е место также показываются в разделе «Наши медали» на странице «О клубе».</p>
+<div class="admin-stack">
+  {% for entry in [none] + entries %}
+  {% set row = entry or {} %}
+  {% set prefix = 'result-' ~ (row.id if entry else 'new') %}
+  <div class="card admin-row-card">
+    <h3>{{ row.competition if entry else 'Добавить результат' }}</h3>
+    <form method="post" action="{{ url_for('admin_content.save_result', item_id=row.id if entry else none) }}" class="admin-grid-form">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      {{ input('competition', 'Турнир', prefix, row.competition or '', required=true) }}
+      {{ input('group_name', 'Команда или группа', prefix, row.group_name or '', required=true) }}
+      {{ input('place', 'Место', prefix, row.place or '', type='number', required=true) }}
+      {{ input('points', 'Очки', prefix, row.points or '') }}
+      {{ input('note', 'Этап или примечание', prefix, row.note or '') }}
+      {{ input('updated_at', 'Дата', prefix, row.updated_at or '', placeholder='ДД.ММ.ГГГГ') }}
+      <div class="admin-grid-form__submit">
+        <button class="btn btn--primary" type="submit">{{ 'Сохранить' if entry else 'Добавить результат' }}</button>
+      </div>
+    </form>
+    {% if entry %}{{ delete_button('results', row.id, 'Удалить этот результат?') }}{% endif %}
+  </div>
+  {% endfor %}
+</div>

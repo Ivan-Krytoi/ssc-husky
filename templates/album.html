@@ -15,7 +15,7 @@
 
     {% if featured %}
     <figure class="album-hero">
-      <img src="{{ url_for('static', filename='assets/album/' + featured.file) }}"
+      <img src="{{ featured.image_url }}"
            width="1200" height="800" alt="{{ featured.alt }}" loading="eager">
       <figcaption>
         <span class="badge">{{ featured.cat_name }}</span>
@@ -44,7 +44,7 @@
       {% for p in photos %}
       <figure class="photo-card" data-status="{{ p.cat }}" data-title="{{ p.title }}" data-cat="{{ p.cat_name }}">
         <button class="photo-card__zoom" type="button" aria-label="Открыть фото: {{ p.title }}">
-          <img src="{{ url_for('static', filename='assets/album/' + p.file) }}" loading="lazy"
+          <img src="{{ p.image_url }}" loading="lazy"
                alt="{{ p.alt }}" width="1200" height="813">
           <span class="photo-card__plus" aria-hidden="true">{{ icon('plus') }}</span>
         </button>

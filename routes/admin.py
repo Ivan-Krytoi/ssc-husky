@@ -4,9 +4,15 @@
 # которым администратор выдал учётную запись.
 # ============================================================
 import functools
+import hmac
 import os
+from datetime import datetime
+from pathlib import Path
+from tempfile import mkstemp
+
 from flask import (
     Blueprint,
+    abort,
     current_app,
     flash,
     redirect,
@@ -18,7 +24,10 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import get_db
-from routes.pages import _resolve_leader_photo
+from media import DEFAULT_NEWS_IMAGE, image_url
+from routes.forms import CONSENT_VERSIONS
+from routes.pages import ALBUM_CATS, LEADER_PHOTO_EXTS, RESULTS_ORDER, _leader_upload_dir, _resolve_leader_photo
+from security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, OLD_DEMO_PASSWORDS, valid_new_password
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -32,7 +41,16 @@ DAYS_OF_WEEK = [
     "Воскресенье",
 ]
 
-ALLOWED_PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+APPLICATIONS_PER_PAGE = 50
+SCHEDULE_TABS = ("trainings", "events", "leaders")
+ADMIN_TABS = ("results", "album", "news", "applications", "access")
+
+
+def _session_signature(password_hash):
+    key = current_app.secret_key
+    if isinstance(key, str):
+        key = key.encode()
+    return hmac.digest(key, password_hash.encode(), "sha256").hex()
 
 
 def _current_admin():
@@ -40,11 +58,14 @@ def _current_admin():
     if not admin_id:
         return None
     row = get_db().execute(
-        "SELECT id, username, role, display_name FROM admins WHERE id = ?",
+        "SELECT id, username, role, display_name, password_hash FROM admins WHERE id = ?",
         (admin_id,),
     ).fetchone()
-    if row is None:
+    if row is None or not hmac.compare_digest(
+        session.get("admin_auth", ""), _session_signature(row["password_hash"])
+    ):
         session.clear()
+        return None
     return row
 
 
@@ -64,80 +85,113 @@ def admin_only(view):
     def wrapped(*args, **kwargs):
         user = _current_admin()
         if user is None or user["role"] != "admin":
-            flash("Управление доступом доступно только главному администратору.", "error")
-            return redirect(url_for("admin.dashboard", tab="access"))
+            abort(403)
         return view(*args, **kwargs)
     return wrapped
 
 
 def _safe_int(val, default=0):
     try:
-        return int(val)
+        value = int(val)
+        return value if -(2**63) <= value < 2**63 else default
     except (TypeError, ValueError):
         return default
 
 
 @bp.route("/", methods=["GET"])
 def dashboard():
+    if current_app.config["STATIC_EXPORT"]:
+        return render_template("admin.html")
+
     user = _current_admin()
     active_tab = request.args.get("tab", "trainings")
     if user is None:
-        return render_template("admin.html", current_user=None, days=DAYS_OF_WEEK, active_tab=active_tab)
+        return render_template("admin.html", current_user=None, active_tab=active_tab)
+    if active_tab in ADMIN_TABS and user["role"] != "admin":
+        abort(403)
+    if active_tab not in SCHEDULE_TABS + ADMIN_TABS:
+        abort(404)
 
     db = get_db()
-    trainings = db.execute("SELECT * FROM trainings ORDER BY sort, id").fetchall()
-    events = db.execute("SELECT * FROM events ORDER BY sort, id").fetchall()
-    disciplines = db.execute("SELECT * FROM disciplines ORDER BY sort, id").fetchall()
-    leader_rows = db.execute("SELECT * FROM leaders ORDER BY sort, id").fetchall()
-    leaders = []
-    for r in leader_rows:
-        d = dict(r)
-        d["photo_url"] = _resolve_leader_photo(r)
-        leaders.append(d)
-
-    applications = db.execute(
-        "SELECT * FROM applications ORDER BY id DESC LIMIT 50"
-    ).fetchall()
-    users = []
-    if user["role"] == "admin":
-        users = db.execute(
+    content = {}
+    if active_tab == "trainings":
+        content["trainings"] = db.execute("SELECT * FROM trainings ORDER BY sort, id").fetchall()
+        content["disciplines"] = db.execute("SELECT * FROM disciplines ORDER BY sort, id").fetchall()
+    elif active_tab == "events":
+        content["events"] = db.execute("SELECT * FROM events ORDER BY sort, id").fetchall()
+    elif active_tab == "leaders":
+        content["leaders"] = [
+            dict(row, photo_url=_resolve_leader_photo(row))
+            for row in db.execute("SELECT * FROM leaders ORDER BY sort, id")
+        ]
+    elif active_tab == "results":
+        content["entries"] = db.execute(f"SELECT * FROM results ORDER BY {RESULTS_ORDER}").fetchall()
+    elif active_tab == "album":
+        content["entries"] = [
+            dict(row, image_url=image_url("album", row["file"]))
+            for row in db.execute("SELECT * FROM album ORDER BY sort, id")
+        ]
+        content["categories"] = ALBUM_CATS
+    elif active_tab == "news":
+        content["entries"] = [
+            dict(row, image_url=image_url("news", row["image"] or DEFAULT_NEWS_IMAGE))
+            for row in db.execute("SELECT * FROM news ORDER BY sort, id DESC")
+        ]
+    elif active_tab == "applications":
+        total = db.execute("SELECT count(*) FROM applications").fetchone()[0]
+        pages = max(1, (total + APPLICATIONS_PER_PAGE - 1) // APPLICATIONS_PER_PAGE)
+        page = min(max(request.args.get("page", 1, type=int), 1), pages)
+        content.update(
+            applications=db.execute(
+                "SELECT * FROM applications ORDER BY id DESC LIMIT ? OFFSET ?",
+                (APPLICATIONS_PER_PAGE, (page - 1) * APPLICATIONS_PER_PAGE),
+            ).fetchall(),
+            application_total=total,
+            page=page,
+            pages=pages,
+            consent_versions=CONSENT_VERSIONS,
+        )
+    else:
+        content["users"] = db.execute(
             "SELECT id, username, role, display_name FROM admins ORDER BY id"
         ).fetchall()
 
     return render_template(
         "admin.html",
         current_user=user,
-        trainings=trainings,
-        events=events,
-        disciplines=disciplines,
-        leaders=leaders,
-        applications=applications,
-        users=users,
         days=DAYS_OF_WEEK,
         active_tab=active_tab,
+        min_password_length=MIN_PASSWORD_LENGTH,
+        max_password_length=MAX_PASSWORD_LENGTH,
+        **content,
     )
 
 
 @bp.route("/login/", methods=["POST"])
 def login():
-    username = request.form.get("username", "").strip()
+    username = request.form.get("username", "").strip().lower()
     password = request.form.get("password", "")
     db = get_db()
     user = db.execute(
         "SELECT * FROM admins WHERE username = ?", (username,)
     ).fetchone()
 
-    if user and check_password_hash(user["password_hash"], password):
+    if (
+        user and len(password) <= MAX_PASSWORD_LENGTH
+        and password not in OLD_DEMO_PASSWORDS
+        and check_password_hash(user["password_hash"], password)
+    ):
         session.clear()
         session["admin_id"] = user["id"]
-        session["admin_username"] = user["username"]
-        session["admin_role"] = user["role"]
-        session["admin_name"] = user["display_name"] or user["username"]
-        flash(f"Добро пожаловать, {session['admin_name']}!", "ok")
+        session["admin_auth"] = _session_signature(user["password_hash"])
+        flash(f"Добро пожаловать, {user['display_name'] or user['username']}!", "ok")
+        tab = request.form.get("tab")
+        if tab in SCHEDULE_TABS or (tab in ADMIN_TABS and user["role"] == "admin"):
+            return redirect(url_for("admin.dashboard", tab=tab))
         return redirect(url_for("admin.dashboard"))
 
     flash("Неверный логин или пароль.", "error")
-    return redirect(url_for("admin.dashboard"))
+    return redirect(url_for("admin.dashboard", tab=request.form.get("tab") or "trainings"))
 
 
 @bp.route("/logout/", methods=["POST"])
@@ -160,7 +214,7 @@ def add_training():
     note = request.form.get("note", "").strip()
     sort = _safe_int(request.form.get("sort"), 10)
 
-    if not (day_of_week and time_slot and discipline and place):
+    if day_of_week not in DAYS_OF_WEEK or not (time_slot and discipline and place):
         flash("Заполните день недели, время, дисциплину и место проведения.", "error")
         return redirect(url_for("admin.dashboard", tab="trainings"))
 
@@ -186,8 +240,8 @@ def update_training(item_id):
     note = request.form.get("note", "").strip()
     sort = _safe_int(request.form.get("sort"), 0)
 
-    if not (day_of_week and time_slot and discipline and place):
-        flash("День недели, время, дисциплина и место не могут быть пустыми.", "error")
+    if day_of_week not in DAYS_OF_WEEK or not (time_slot and discipline and place):
+        flash("Укажите день недели, время, дисциплину и место проведения.", "error")
         return redirect(url_for("admin.dashboard", tab="trainings"))
 
     db = get_db()
@@ -230,12 +284,21 @@ def update_discipline(item_id):
 
 # ---------- События и турниры календаря ----------
 
+def _event_date():
+    date = request.form.get("event_date", "").strip()
+    return datetime.strptime(date, "%d.%m.%Y").date().strftime("%d.%m.%Y") if date else None
+
+
 @bp.route("/events/add/", methods=["POST"])
 @editor_required
 def add_event():
     title = request.form.get("title", "").strip()
     discipline = request.form.get("discipline", "").strip()
-    event_date = request.form.get("event_date", "").strip() or None
+    try:
+        event_date = _event_date()
+    except ValueError:
+        flash("Введите дату в формате ДД.ММ.ГГГГ.", "error")
+        return redirect(url_for("admin.dashboard", tab="events"))
     place = request.form.get("place", "").strip() or None
     status = request.form.get("status", "soon").strip()
     if status not in ("done", "soon", "tbd"):
@@ -263,7 +326,11 @@ def add_event():
 def update_event(item_id):
     title = request.form.get("title", "").strip()
     discipline = request.form.get("discipline", "").strip()
-    event_date = request.form.get("event_date", "").strip() or None
+    try:
+        event_date = _event_date()
+    except ValueError:
+        flash("Введите дату в формате ДД.ММ.ГГГГ.", "error")
+        return redirect(url_for("admin.dashboard", tab="events"))
     place = request.form.get("place", "").strip() or None
     status = request.form.get("status", "soon").strip()
     if status not in ("done", "soon", "tbd"):
@@ -313,14 +380,20 @@ def update_leader(item_id):
 
     uploaded = request.files.get("photo_file")
     if uploaded and uploaded.filename:
-        ext = os.path.splitext(uploaded.filename)[1].lower()
-        if ext not in ALLOWED_PHOTO_EXTS:
+        ext = Path(uploaded.filename).suffix.lower()
+        if ext not in LEADER_PHOTO_EXTS:
             flash("Поддерживаются форматы фото: JPG, PNG, WEBP.", "error")
             return redirect(url_for("admin.dashboard", tab="leaders"))
-        leaders_dir = os.path.join(current_app.root_path, "static", "assets", "leaders")
-        os.makedirs(leaders_dir, exist_ok=True)
+        leaders_dir = _leader_upload_dir()
+        leaders_dir.mkdir(parents=True, exist_ok=True)
         fname = f"{row['slug']}{ext}"
-        uploaded.save(os.path.join(leaders_dir, fname))
+        fd, temp_path = mkstemp(dir=leaders_dir)
+        try:
+            with os.fdopen(fd, "wb") as temp:
+                uploaded.save(temp)
+            os.replace(temp_path, leaders_dir / fname)
+        finally:
+            Path(temp_path).unlink(missing_ok=True)
         photo_value = fname
 
     db.execute(
@@ -344,21 +417,26 @@ def add_user():
     if role not in ("admin", "editor"):
         role = "editor"
 
-    if len(username) < 3 or len(password) < 6:
-        flash("Логин — минимум 3 символа, пароль — минимум 6 символов.", "error")
+    if not 3 <= len(username) <= 64 or not valid_new_password(password):
+        flash(
+            f"Логин должен содержать от 3 до 64 символов, пароль — от {MIN_PASSWORD_LENGTH} до "
+            f"{MAX_PASSWORD_LENGTH} символов. Используйте уникальный пароль.",
+            "error",
+        )
         return redirect(url_for("admin.dashboard", tab="access"))
 
     db = get_db()
-    exists = db.execute("SELECT id FROM admins WHERE username = ?", (username,)).fetchone()
-    if exists:
+    password_hash = generate_password_hash(password)
+    with db:
+        cursor = db.execute(
+            "INSERT INTO admins (username, password_hash, role, display_name) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(username) DO NOTHING",
+            (username, password_hash, role, display_name or username),
+        )
+    if not cursor.rowcount:
         flash("Пользователь с таким логином уже существует.", "error")
         return redirect(url_for("admin.dashboard", tab="access"))
 
-    db.execute(
-        "INSERT INTO admins (username, password_hash, role, display_name) VALUES (?, ?, ?, ?)",
-        (username, generate_password_hash(password), role, display_name or username),
-    )
-    db.commit()
     flash(f"Доступ для «{username}» успешно создан.", "ok")
     return redirect(url_for("admin.dashboard", tab="access"))
 
@@ -367,8 +445,11 @@ def add_user():
 @admin_only
 def reset_user_password(user_id):
     password = request.form.get("password", "")
-    if len(password) < 6:
-        flash("Новый пароль должен содержать минимум 6 символов.", "error")
+    if not valid_new_password(password):
+        flash(
+            f"Укажите уникальный пароль длиной от {MIN_PASSWORD_LENGTH} до {MAX_PASSWORD_LENGTH} символов.",
+            "error",
+        )
         return redirect(url_for("admin.dashboard", tab="access"))
 
     db = get_db()

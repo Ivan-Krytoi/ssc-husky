@@ -40,7 +40,6 @@
         <span class="fcard__mark" aria-hidden="true">{{ icon('basketball', 'svg-icon svg-watermark') }}</span>
         <header class="fcard__head">
           <p class="overline">Раздел · Спорт</p>
-          <span class="badge badge--win">1 место · 3×3 Универсиада</span>
         </header>
         <h2 class="fcard__title">Шесть направлений спорта</h2>
         <p class="fcard__lead">Мини-футбол, баскетбол 3×3, волейбол, фиджитал-спорт, дартс и кросс — выбирай своё. Внутри каждого: расписание, состав и запись.</p>
@@ -48,11 +47,6 @@
           <div class="fcard__chips">
             {% for d in disciplines %}<span class="chip">{{ icon(d.icon, 'svg-icon svg-inline') }} {{ d.name }}</span>{% endfor %}
           </div>
-          <ul class="fcard__facts">
-            <li class="fcard__fact"><b>1 место</b> баскетбол 3×3, областная Универсиада 2026</li>
-            <li class="fcard__fact"><b>4 место</b> командный кросс — 12 человек, Универсиада</li>
-            <li class="fcard__fact"><b>Золото</b> мини-футбол спартакиады — группа М-103</li>
-          </ul>
         </div>
         <footer class="fcard__foot">
           <span class="btn btn--primary" aria-hidden="true">Все направления <span class="arrow">→</span></span>
@@ -93,10 +87,12 @@
         <span class="fcard__mark" aria-hidden="true">{{ icon('trophy', 'svg-icon svg-watermark') }}</span>
         <header class="fcard__head">
           <p class="overline">Раздел · Результаты</p>
-          <span class="badge badge--win">обновлено {{ medals[0].updated_at if medals else '—' }}</span>
+          {% if medals and medals[0].updated_at %}
+          <span class="badge badge--win">обновлено {{ medals[0].updated_at }}</span>
+          {% endif %}
         </header>
         <h2 class="fcard__title">Результаты и медали</h2>
-        <p class="fcard__lead">Турнирная таблица внутренней спартакиады и цифры клуба — честные данные из протоколов.</p>
+        <p class="fcard__lead">Результаты турниров и спартакиады по протоколам клуба.</p>
         <div class="fcard__body">
           <ul class="fcard__facts">
             {% for m in medals %}
