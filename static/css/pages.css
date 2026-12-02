@@ -413,3 +413,16 @@ body.lb-open { overflow: hidden; }
 .admin-user-row__actions { display: flex; flex-wrap: wrap; gap: var(--sp-12); align-items: center; }
 .admin-inline-pass { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin: 0; }
 .admin-inline-pass .input { width: 190px; }
+
+
+/* ---------- Карточки новостей: выравнивание и зум фото поста ---------- */
+.news-card { padding: 0; gap: 0; }
+.news-card__media { display: block; overflow: hidden; }
+.news-card__img { transition: transform var(--dur-slow) var(--ease); }
+.news-card:hover .news-card__img { transform: scale(1.04); }
+.news-card__body {
+  display: flex; flex-direction: column; flex: 1; gap: var(--sp-8);
+}
+.news-card__title-link { color: var(--text-1); }
+.news-card__title-link:hover { color: var(--primary-hover); }
+.news-card__cta { margin-top: auto; align-self: flex-start; }
