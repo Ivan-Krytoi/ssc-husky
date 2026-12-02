@@ -4,6 +4,7 @@
 # клик по карточке ведёт в соответствующий раздел сайта).
 # ============================================================
 import os
+from urllib.parse import quote
 from flask import Blueprint, current_app, render_template, session, url_for
 
 from db import get_db
@@ -78,9 +79,30 @@ def sport():
     return render_template("sport.html", disciplines=disciplines)
 
 
+def _resolve_map_url(place: str) -> str:
+    """Формирует прямую ссылку на здание/площадку в Яндекс Картах."""
+    raw = (place or "").strip()
+    low = raw.lower()
+    if not raw or raw == "—":
+        return "https://yandex.ru/maps/?pt=61.285359,55.184531&z=17&l=map"
+    # Главный и спортивный корпус ЮУТУ — Комсомольский пр., 113А
+    if "юуту" in low or "113" in low:
+        return "https://yandex.ru/maps/?pt=61.285359,55.184531&z=17&l=map"
+    # Муниципальная лыжная база (Северо-Запад) — Комсомольский пр., 92
+    if "лыжн" in low or "стадион" in low:
+        return "https://yandex.ru/maps/?pt=61.294855,55.192805&z=17&l=map"
+    query = raw if "челябинск" in low else f"Челябинск, {raw}"
+    return f"https://yandex.ru/maps/?text={quote(query)}&z=17"
+
+
 @bp.route("/schedule/")
 def schedule():
-    trainings = _q("SELECT * FROM trainings ORDER BY sort, id")
+    training_rows = _q("SELECT * FROM trainings ORDER BY sort, id")
+    trainings = []
+    for r in training_rows:
+        item = dict(r)
+        item["map_url"] = _resolve_map_url(r["place"])
+        trainings.append(item)
     events = _q("SELECT * FROM events ORDER BY event_date IS NULL, sort, id")
     disciplines = sorted({t["discipline"] for t in trainings if t["discipline"]})
     is_editor = bool(session.get("admin_id"))
