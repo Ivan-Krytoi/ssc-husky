@@ -63,7 +63,7 @@
     <div class="about-partners-bar">
       <div>
         <strong>Партнёры и среда клуба</strong>
-        <p class="section__lead" style="margin: var(--sp-4) 0 0">ЮУТУ, РССС, АССК России, проект «УниверЛига Регионов», Уральский региональный колледж и АСБ «Танкоград».</p>
+        <p class="section__lead" style="margin: var(--sp-4) 0 0">{{ partners | map(attribute='name') | join(', ') }}.</p>
       </div>
       <a class="btn btn--secondary" href="{{ url_for('pages.partners') }}">Раздел «Партнёры» <span class="arrow" aria-hidden="true">→</span></a>
     </div>

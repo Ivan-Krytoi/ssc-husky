@@ -59,7 +59,7 @@ def _resolve_leader_photo(row):
 
 @bp.route("/")
 def index():
-    disciplines = _q("SELECT * FROM disciplines ORDER BY sort")
+    disciplines = _q("SELECT * FROM disciplines ORDER BY sort, id")
     events = _q(
         "SELECT * FROM events"
         " WHERE status IN ('done','soon','tbd') ORDER BY sort LIMIT 4"
@@ -88,7 +88,8 @@ def about():
         item = dict(r)
         item["photo_url"] = _resolve_leader_photo(r)
         leaders.append(item)
-    return render_template("about.html", medals=medals, leaders=leaders)
+    partners = _q("SELECT name FROM partners ORDER BY sort, id")
+    return render_template("about.html", medals=medals, leaders=leaders, partners=partners)
 
 
 @bp.route("/partners/")
@@ -99,7 +100,7 @@ def partners():
 
 @bp.route("/sport/")
 def sport():
-    disciplines = _q("SELECT * FROM disciplines ORDER BY sort")
+    disciplines = _q("SELECT * FROM disciplines ORDER BY sort, id")
     return render_template("sport.html", disciplines=disciplines)
 
 
@@ -163,12 +164,11 @@ def news():
 
 
 # ============================================================
-# АЛЬБОМ — витрина лучших фото клуба (26 кадров).
+# АЛЬБОМ — витрина лучших фото клуба.
 # Источники: открытые альбомы сообщества ВК «Хаски»
 # (vk.ru/albums-227779289, 435+ фото). Файлы — static/assets/album.
 # ============================================================
 ALBUM_CATS = [
-    ("team",       "Команда и имидж"),
     ("volleyball", "Волейбол"),
     ("football",   "Мини-футбол"),
     ("tennis",     "Настольный теннис"),
@@ -182,7 +182,7 @@ def album():
     cat_names = dict(ALBUM_CATS)
     all_photos = [
         dict(photo, cat_name=cat_names[photo["cat"]], image_url=image_url("album", photo["file"]))
-        for photo in _q("SELECT * FROM album ORDER BY sort, id")
+        for photo in _q("SELECT * FROM album WHERE cat = ANY(%s) ORDER BY sort, id", list(cat_names))
     ]
     featured = next((photo for photo in all_photos if photo["featured"]), None)
     return render_template(

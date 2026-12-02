@@ -20,10 +20,10 @@
     <div class="table-wrap" style="margin-top: var(--sp-32)">
       <table class="table">
         <caption>Турнирные результаты{% if medals[0].updated_at %} · обновлено {{ medals[0].updated_at }}{% endif %}</caption>
-        <thead><tr><th scope="col">Место</th><th scope="col">Турнир</th><th scope="col">Команда или группа</th><th scope="col">Очки</th><th scope="col">Этап</th></tr></thead>
+        <thead><tr><th scope="col">Место</th><th scope="col">Турнир</th><th scope="col">Команда или группа</th><th scope="col">Этап</th></tr></thead>
         <tbody>
           {% for m in medals %}
-          <tr><td class="pos">{{ m.place }}</td><td>{{ m.competition }}</td><td>{{ m.group_name }}</td><td>{{ m.points or '—' }}</td><td>{{ m.note or '—' }}</td></tr>
+          <tr><td class="pos">{{ m.place }}</td><td>{{ m.competition }}</td><td>{{ m.group_name }}</td><td>{{ m.note or '—' }}</td></tr>
           {% endfor %}
         </tbody>
       </table>

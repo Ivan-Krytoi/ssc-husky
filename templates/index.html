@@ -41,8 +41,8 @@
         <header class="fcard__head">
           <p class="overline">Раздел · Спорт</p>
         </header>
-        <h2 class="fcard__title">Шесть направлений спорта</h2>
-        <p class="fcard__lead">Мини-футбол, баскетбол 3×3, волейбол, фиджитал-спорт, дартс и кросс — выбирай своё. Внутри каждого: расписание, состав и запись.</p>
+        <h2 class="fcard__title">Спортивные направления клуба</h2>
+        <p class="fcard__lead">Выберите секцию и запишитесь на пробное занятие.</p>
         <div class="fcard__body">
           <div class="fcard__chips">
             {% for d in disciplines %}<span class="chip">{{ icon(d.icon, 'svg-icon svg-inline') }} {{ d.name }}</span>{% endfor %}
@@ -126,10 +126,7 @@
             <span><b aria-hidden="true">3</b> Приходи на пробу</span>
           </div>
           <div class="fcard__chips">
-            <span class="chip">Мини-футбол</span>
-            <span class="chip">Баскетбол 3×3</span>
-            <span class="chip">Волейбол</span>
-            <span class="chip">Кросс</span>
+            {% for d in disciplines %}<span class="chip">{{ d.name }}</span>{% endfor %}
             <span class="chip">Другое</span>
           </div>
         </div>
@@ -185,7 +182,7 @@
     </div>
     <ul class="tiles">
       <li><a class="tile" href="{{ url_for('pages.about') }}"><span class="tile__icon" aria-hidden="true">{{ icon('paw') }}</span><span>О клубе<span class="tile__hint">миссия, история, руководство</span></span></a></li>
-      <li><a class="tile" href="{{ url_for('pages.sport') }}"><span class="tile__icon" aria-hidden="true">{{ icon('basketball') }}</span><span>Спорт<span class="tile__hint">6 дисциплин клуба</span></span></a></li>
+      <li><a class="tile" href="{{ url_for('pages.sport') }}"><span class="tile__icon" aria-hidden="true">{{ icon('basketball') }}</span><span>Спорт<span class="tile__hint">Секции клуба</span></span></a></li>
       <li><a class="tile" href="{{ url_for('pages.schedule') }}"><span class="tile__icon" aria-hidden="true">{{ icon('calendar') }}</span><span>Календарь<span class="tile__hint">расписание и события</span></span></a></li>
       <li><a class="tile" href="{{ url_for('pages.results') }}"><span class="tile__icon" aria-hidden="true">{{ icon('trophy') }}</span><span>Результаты<span class="tile__hint">таблицы и медали</span></span></a></li>
       <li><a class="tile" href="{{ url_for('pages.album') }}"><span class="tile__icon" aria-hidden="true">{{ icon('camera') }}</span><span>Альбом<span class="tile__hint">лучшие кадры клуба</span></span></a></li>

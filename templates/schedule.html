@@ -41,7 +41,6 @@
             <th scope="col">Дисциплина</th>
             <th scope="col">Место проведения</th>
             <th scope="col">Группа / Тренер</th>
-            <th scope="col">Статус / Примечание</th>
           </tr>
         </thead>
         <tbody id="trainingsBody">
@@ -61,11 +60,10 @@
               </span>
             </td>
             <td data-label="Группа">{{ t.coach or '—' }}</td>
-            <td data-label="Примечание"><span class="schedule-note">{{ t.note or '—' }}</span></td>
           </tr>
           {% else %}
           <tr>
-            <td colspan="6">Расписание формируется — следите за обновлениями или уточните в сообществе клуба.</td>
+            <td colspan="5">Расписание формируется — следите за обновлениями или уточните в сообществе клуба.</td>
           </tr>
           {% endfor %}
         </tbody>

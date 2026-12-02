@@ -13,6 +13,12 @@ from werkzeug.security import generate_password_hash
 
 from security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, valid_new_password
 
+MIGRATIONS = (
+    (1, "schema.sql"),
+    (2, "migrations/002_site_content.sql"),
+)
+
+
 def _connect(conninfo):
     if not conninfo:
         raise RuntimeError("Укажите строку подключения PostgreSQL в HUSKY_DATABASE_URL.")
@@ -30,11 +36,12 @@ def init_db():
     with db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(hashtext('ssc-husky schema'), hashtext(current_schema()::text))")
         db.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)")
-        if db.execute("SELECT 1 FROM schema_migrations WHERE version = 1").fetchone():
-            return
-        schema = Path(current_app.root_path, "schema.sql").read_text(encoding="utf-8")
-        db.execute(schema, prepare=False)
-        db.execute("INSERT INTO schema_migrations (version) VALUES (1)")
+        applied = {row["version"] for row in db.execute("SELECT version FROM schema_migrations")}
+        for version, filename in MIGRATIONS:
+            if version not in applied:
+                script = Path(current_app.root_path, filename).read_text(encoding="utf-8")
+                db.execute(script, prepare=False)
+                db.execute("INSERT INTO schema_migrations (version) VALUES (%s)", (version,))
 
 
 @contextmanager
@@ -59,7 +66,7 @@ def close_db(error=None):
 @click.command("init-db")
 @with_appcontext
 def init_db_command():
-    """Создаёт таблицы и стартовый контент PostgreSQL."""
+    """Создаёт таблицы и применяет обновления PostgreSQL."""
     init_db()
     click.echo("База PostgreSQL готова.")
 

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% block title %}Партнёры — {{ config.TITLE_SUFFIX }}{% endblock %}
-{% block description %}Партнёры ССК «Хаски»: ЮУТУ, Российский студенческий спортивный союз (РССС), АССК России, УниверЛига Регионов, Уральский региональный колледж и АСБ «Танкоград».{% endblock %}
+{% block description %}Партнёры ССК «Хаски» — {{ partners | map(attribute='name') | join(', ') }}.{% endblock %}
 
 {% block content %}
 <section class="section reveal" aria-labelledby="partners-title">
@@ -9,7 +9,6 @@
     <div class="section__head">
       <p class="overline">Раздел · Партнёры</p>
       <h1 id="partners-title">Партнёры и спортивная среда клуба</h1>
-      <p class="section__lead">За победами «Хаски» стоит сильная экосистема: родной университет, всероссийские студенческие спортивные союзы, региональные лиги и медиапартнёры.</p>
     </div>
 
     <div class="cards partners-grid">

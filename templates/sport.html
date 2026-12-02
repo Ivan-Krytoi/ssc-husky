@@ -7,18 +7,20 @@
   <div class="container">
     <div class="section__head">
       <p class="overline">Раздел · Спорт</p>
-      <h1 id="sport-title">Шесть направлений спорта</h1>
+      <h1 id="sport-title">Спортивные направления клуба</h1>
     </div>
     <div class="cards" id="sportCards">
       {% for d in disciplines %}
       <div class="card" data-discipline-slug="{{ d.slug }}">
         <span class="card__icon" aria-hidden="true">{{ icon(d.icon) }}</span>
         <h2 class="card__title" style="font-size: var(--fs-h3)">{{ d.name }}</h2>
-        <span class="badge">{{ d.badge }}</span>
+        {% if d.badge %}<span class="badge">{{ d.badge }}</span>{% endif %}
         <p>{{ d.description }}</p>
-        <span class="card__footer">
+        {% if d.schedule_note %}
+        <div class="card__footer">
           <span class="card__schedule-note" data-schedule-note>{{ icon('clock', 'svg-icon svg-inline') }} <span>{{ d.schedule_note }}</span></span>
-        </span>
+        </div>
+        {% endif %}
         <a class="btn btn--secondary" href="{{ url_for('forms.join') }}">Записаться</a>
       </div>
       {% endfor %}

@@ -81,7 +81,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(client.get("/consent/v1/").status_code, 200)
         self.assertEqual(client.get("/consent/v999/").status_code, 404)
 
-        fields = {"name": "Заявитель", "group": "М-103", "discipline": "Дартс", "contact": "fixture@example.test"}
+        fields = {"name": "Заявитель", "group": "М-103", "discipline": "Волейбол", "contact": "fixture@example.test"}
         self.assertEqual(client.post("/join/", data={**fields, "consent": "v1"}).status_code, 400)
         fields["_csrf_token"] = self.token(client, "/join/")
         for extra in ({}, {"consent": "v0"}, {"consent": "off"}):
@@ -205,7 +205,7 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(image.mimetype, "image/png")
             self.assertEqual(image.data, self.photo("red")[0].read())
 
-        fields.update(title="Replaced photo", cat="team")
+        fields.update(title="Replaced photo", cat="volleyball")
         self.content_post(admin, f"/admin/album/{row['id']}/update/", **fields, image=self.photo("blue"))
         filename = self.record("album", "id", row["id"])["file"]
         latest_url = f"/media/album/{filename}"
@@ -245,8 +245,8 @@ class SiteTests(unittest.TestCase):
     def test_init_db_can_be_repeated_without_resetting_content(self):
         with self.app.app_context():
             get_db().execute("UPDATE news SET title = 'Existing news' WHERE id = 1")
-            get_db().execute("UPDATE album SET title = 'Existing album cover' WHERE id = 1")
-            get_db().execute("DELETE FROM album WHERE id = 2")
+            get_db().execute("UPDATE album SET title = 'Existing album photo' WHERE id = 5")
+            get_db().execute("DELETE FROM album WHERE id = 6")
 
         runner = self.app.test_cli_runner()
         for _ in range(2):
@@ -256,11 +256,11 @@ class SiteTests(unittest.TestCase):
         news = self.record("news", "id", 1)
         self.assertEqual(news["title"], "Existing news")
         self.assertEqual(news["vk_url"], "https://vk.ru/wall-227779289_138")
-        cover = self.record("album", "id", 1)
-        self.assertEqual(cover["title"], "Existing album cover")
-        with Image.open(Path(self.app.root_path, "static", "assets", "album", cover["file"])) as original:
-            self.assertEqual((cover["width"], cover["height"]), original.size)
-        self.assertIsNone(self.record("album", "id", 2))
+        photo = self.record("album", "id", 5)
+        self.assertEqual(photo["title"], "Existing album photo")
+        with Image.open(Path(self.app.root_path, "static", "assets", "album", photo["file"])) as original:
+            self.assertEqual((photo["width"], photo["height"]), original.size)
+        self.assertIsNone(self.record("album", "id", 6))
 
     def test_concurrent_album_uploads_keep_one_cover(self):
         password = self.create_admin()
@@ -274,7 +274,7 @@ class SiteTests(unittest.TestCase):
             token = self.token(browser, "/admin/?tab=album")
             barrier.wait(timeout=5)
             return browser.post("/admin/album/add/", data={
-                "_csrf_token": token, "title": f"Photo {color}", "cat": "team",
+                "_csrf_token": token, "title": f"Photo {color}", "cat": "volleyball",
                 "featured": "1", "image": self.photo(color),
             }).status_code
 
@@ -287,3 +287,49 @@ class SiteTests(unittest.TestCase):
             covers = get_db().execute("SELECT title FROM album WHERE featured = 1").fetchall()
         self.assertEqual(len(covers), 1)
         self.assertIn(covers[0]["title"], ("Photo red", "Photo blue"))
+
+    def test_existing_database_receives_the_updated_public_content(self):
+        database_url = self.enterContext(temporary_schema(self.test_database_url))
+        app = create_app({"TESTING": True, "DATABASE_URL": database_url, "DATA_DIR": self.app.config["DATA_DIR"]})
+        with app.app_context():
+            db = get_db()
+            db.execute(Path(app.root_path, "schema.sql").read_text(encoding="utf-8"), prepare=False)
+            db.execute("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY)")
+            db.execute("INSERT INTO schema_migrations VALUES (1)")
+            db.execute("UPDATE trainings SET note = 'Training note to retain' WHERE id = 1")
+            db.execute("UPDATE results SET points = 'Points to retain' WHERE id = 1")
+            db.execute("UPDATE disciplines SET schedule_note = 'Updated volleyball time' WHERE slug = 'volleyball'")
+            db.execute(
+                "INSERT INTO applications (name, group_name, discipline, contact) "
+                "VALUES ('Existing applicant', 'Group', 'Дартс', 'fixture@example.test')"
+            )
+            init_db()
+
+            partners = db.execute("SELECT slug FROM partners ORDER BY sort, id").fetchall()
+            self.assertEqual([row["slug"] for row in partners], ["inueco", "assk", "urk"])
+            disciplines = db.execute("SELECT name FROM disciplines ORDER BY sort, id").fetchall()
+            self.assertEqual([row["name"] for row in disciplines],
+                             ["Волейбол", "Мини-футбол", "Баскетбол 5×5", "Баскетбол 3×3", "Тренажерный зал"])
+            self.assertEqual(db.execute("SELECT COUNT(*) AS total FROM album").fetchone()["total"], 22)
+            self.assertEqual(db.execute("SELECT discipline FROM applications").fetchone()["discipline"], "Дартс")
+            self.assertEqual(db.execute("SELECT note FROM trainings WHERE id = 1").fetchone()["note"], "Training note to retain")
+            self.assertEqual(db.execute("SELECT points FROM results WHERE id = 1").fetchone()["points"], "Points to retain")
+
+        visitor = app.test_client()
+        self.assertEqual(visitor.get("/partners/").data.count(b"card partner-card"), 3)
+        sport = visitor.get("/sport/").get_data(as_text=True)
+        self.assertIn("Updated volleyball time", sport)
+        self.assertEqual(sport.count("data-discipline-slug="), 5)
+        self.assertNotIn("Команда и имидж", visitor.get("/album/").get_data(as_text=True))
+        self.assertNotIn("Статус / Примечание", visitor.get("/schedule/").get_data(as_text=True))
+        self.assertNotIn("Training note to retain", visitor.get("/schedule/").get_data(as_text=True))
+        self.assertNotIn(">Очки<", visitor.get("/results/").get_data(as_text=True))
+        self.assertNotIn("Points to retain", visitor.get("/results/").get_data(as_text=True))
+
+        about = visitor.get("/about/").data
+        for filename in ("vasiliev-portrait.jpg", "komissarova-portrait.jpg"):
+            path = f"/static/assets/leaders/{filename}"
+            self.assertIn(path.encode(), about)
+            with visitor.get(path) as response:
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.mimetype, "image/jpeg")
