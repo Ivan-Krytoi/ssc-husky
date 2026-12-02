@@ -75,7 +75,7 @@
     <div class="section__head"><h2 id="medal-title">Наши медали</h2></div>
     <div class="table-wrap">
       <table class="table">
-        <caption>Актуальные медальные строки из БД сайта</caption>
+        <caption>Призёры внутренней спартакиады</caption>
         <thead><tr><th scope="col">Место</th><th scope="col">Группа</th><th scope="col">Турнир</th></tr></thead>
         <tbody>
           {% for m in medals %}<tr><td class="pos">{{ m.place }}</td><td>{{ m.group_name }}</td><td>{{ m.competition }}</td></tr>{% endfor %}
