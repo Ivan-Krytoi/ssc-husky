@@ -284,7 +284,7 @@ body.js .deck--fly .fcard__panel {
   height: min(100%, 720px);
   opacity: 0;
   pointer-events: auto;
-  transform: translate3d(0, 118%, 0) rotateX(16deg) scale(.84);
+  transform: perspective(1400px) translate3d(0, 118%, 0) rotateX(16deg) scale(.84);
   animation: husky-fly var(--fly-dur) linear infinite;
   animation-delay: calc(var(--i) * var(--fly-step) + .35s);
   animation-fill-mode: both;
@@ -310,62 +310,65 @@ body.js .deck--fly .deck__ui {
 }
 
 @keyframes husky-fly {
-  /* В центральной фазе чтения (8%..30%) карточка получает максимальный z-index: 70,
-     поэтому входящая снизу карточка не перекрывает кнопку активной карточки,
-     а в фазе ожидания (80%..100%) visibility: hidden исключает лишние слои. */
+  /* Строго убывающая шкала z-index по ходу полёта (70 → 60 → 50 → 40 → 30 → 20):
+     новая карточка снизу (p) всегда имеет z-index на ~10 выше предыдущей (p + 16.67%),
+     поэтому предыдущая карточка плавно уходит НАЗАД за новую с первой миллисекунды вылета,
+     а ещё не стартовавшие карточки (0%) скрыты с z-index: 1. */
   0% {
-    z-index: 55;
+    z-index: 1;
     opacity: 0;
     visibility: hidden;
-    transform: translate3d(0, 118%, 0) rotateX(16deg) scale(.84);
+    transform: perspective(1400px) translate3d(0, 118%, 0) rotateX(16deg) scale(.84);
+  }
+  0.5% {
+    z-index: 70;
+    opacity: 0;
+    visibility: visible;
+    transform: perspective(1400px) translate3d(0, 118%, 0) rotateX(16deg) scale(.84);
     animation-timing-function: cubic-bezier(.16, .8, .32, 1);
   }
-  2% {
-    z-index: 62;
-    visibility: visible;
-  }
-  5% {
-    z-index: 65;
+  4% {
+    z-index: 70;
     opacity: .92;
   }
   16% {
-    z-index: 70;
+    z-index: 60;
     opacity: 1;
     visibility: visible;
-    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    transform: perspective(1400px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
     animation-timing-function: linear;
   }
   28% {
-    z-index: 70;
-    opacity: .92;
-    transform: translate3d(0, -5%, 0) rotateX(0deg) scale(.97);
+    z-index: 52;
+    opacity: .9;
+    transform: perspective(1400px) translate3d(0, -5%, 0) rotateX(0deg) scale(.97);
   }
   46% {
-    z-index: 48;
+    z-index: 41;
     opacity: .6;
-    transform: translate3d(0, -24%, 0) rotateX(-3deg) scale(.93);
+    transform: perspective(1400px) translate3d(0, -24%, 0) rotateX(-3deg) scale(.93);
   }
   64% {
-    z-index: 38;
+    z-index: 30;
     opacity: .25;
-    transform: translate3d(0, -60%, 0) rotateX(-6deg) scale(.9);
+    transform: perspective(1400px) translate3d(0, -60%, 0) rotateX(-6deg) scale(.9);
   }
   74% {
-    z-index: 28;
+    z-index: 20;
     opacity: .04;
-    transform: translate3d(0, -105%, 0) rotateX(-10deg) scale(.87);
+    transform: perspective(1400px) translate3d(0, -105%, 0) rotateX(-10deg) scale(.87);
   }
   80% {
     z-index: 1;
     opacity: 0;
     visibility: hidden;
-    transform: translate3d(0, -140%, 0) rotateX(-14deg) scale(.85);
+    transform: perspective(1400px) translate3d(0, -140%, 0) rotateX(-14deg) scale(.85);
   }
   100% {
     z-index: 1;
     opacity: 0;
     visibility: hidden;
-    transform: translate3d(0, -140%, 0) rotateX(-14deg) scale(.85);
+    transform: perspective(1400px) translate3d(0, -140%, 0) rotateX(-14deg) scale(.85);
   }
 }
 

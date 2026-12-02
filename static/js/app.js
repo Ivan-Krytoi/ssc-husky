@@ -238,15 +238,16 @@
     var FLY_STEP = 3200;
     var FLY_DELAY0 = 350;
     var FLY_KEYFRAMES = [
-      { offset: 0,    zIndex: 55, opacity: 0,   transform: 'translate3d(0, 118%, 0) rotateX(16deg) scale(.84)', easing: 'cubic-bezier(.16,.8,.32,1)' },
-      { offset: 0.05, zIndex: 65, opacity: .92 },
-      { offset: 0.16, zIndex: 70, opacity: 1,   transform: 'translate3d(0, 0, 0) rotateX(0deg) scale(1)', easing: 'linear' },
-      { offset: 0.28, zIndex: 70, opacity: .92, transform: 'translate3d(0, -5%, 0) rotateX(0deg) scale(.97)' },
-      { offset: 0.46, zIndex: 48, opacity: .6,  transform: 'translate3d(0, -24%, 0) rotateX(-3deg) scale(.93)' },
-      { offset: 0.64, zIndex: 38, opacity: .25, transform: 'translate3d(0, -60%, 0) rotateX(-6deg) scale(.9)' },
-      { offset: 0.74, zIndex: 28, opacity: .04, transform: 'translate3d(0, -105%, 0) rotateX(-10deg) scale(.87)' },
-      { offset: 0.80, zIndex: 1,  opacity: 0,   transform: 'translate3d(0, -140%, 0) rotateX(-14deg) scale(.85)' },
-      { offset: 1,    zIndex: 1,  opacity: 0,   transform: 'translate3d(0, -140%, 0) rotateX(-14deg) scale(.85)' }
+      { offset: 0,     zIndex: 1,  opacity: 0,   transform: 'perspective(1400px) translate3d(0, 118%, 0) rotateX(16deg) scale(.84)' },
+      { offset: 0.005, zIndex: 70, opacity: 0,   transform: 'perspective(1400px) translate3d(0, 118%, 0) rotateX(16deg) scale(.84)', easing: 'cubic-bezier(.16,.8,.32,1)' },
+      { offset: 0.04,  zIndex: 70, opacity: .92 },
+      { offset: 0.16,  zIndex: 60, opacity: 1,   transform: 'perspective(1400px) translate3d(0, 0, 0) rotateX(0deg) scale(1)', easing: 'linear' },
+      { offset: 0.28,  zIndex: 52, opacity: .9,  transform: 'perspective(1400px) translate3d(0, -5%, 0) rotateX(0deg) scale(.97)' },
+      { offset: 0.46,  zIndex: 41, opacity: .6,  transform: 'perspective(1400px) translate3d(0, -24%, 0) rotateX(-3deg) scale(.93)' },
+      { offset: 0.64,  zIndex: 30, opacity: .25, transform: 'perspective(1400px) translate3d(0, -60%, 0) rotateX(-6deg) scale(.9)' },
+      { offset: 0.74,  zIndex: 20, opacity: .04, transform: 'perspective(1400px) translate3d(0, -105%, 0) rotateX(-10deg) scale(.87)' },
+      { offset: 0.80,  zIndex: 1,  opacity: 0,   transform: 'perspective(1400px) translate3d(0, -140%, 0) rotateX(-14deg) scale(.85)' },
+      { offset: 1,     zIndex: 1,  opacity: 0,   transform: 'perspective(1400px) translate3d(0, -140%, 0) rotateX(-14deg) scale(.85)' }
     ];
 
     function flightAlive() {
