@@ -13,17 +13,19 @@ def create_app(config=None):
     production = os.environ.get("HUSKY_ENV") == "production"
     secret_key = os.environ.get("HUSKY_SECRET_KEY")
     data_dir = os.environ.get("HUSKY_DATA_DIR")
+    database_url = os.environ.get("HUSKY_DATABASE_URL")
     trusted_hosts = os.environ.get("HUSKY_TRUSTED_HOSTS", "").split()
-    if production and (not secret_key or len(secret_key) < 32 or not data_dir or not trusted_hosts):
+    if production and (not secret_key or len(secret_key) < 32 or not data_dir or not database_url or not trusted_hosts):
         raise RuntimeError(
             "В production задайте HUSKY_SECRET_KEY (от 32 символов), "
-            "HUSKY_DATA_DIR и HUSKY_TRUSTED_HOSTS."
+            "HUSKY_DATA_DIR, HUSKY_DATABASE_URL и HUSKY_TRUSTED_HOSTS."
         )
 
     app.config.from_mapping(
         SECRET_KEY=secret_key or token_hex(32),
         TITLE_SUFFIX="ССК «Хаски»",
         DATA_DIR=Path(data_dir or app.instance_path),
+        DATABASE_URL=database_url,
         PUBLIC_URL=os.environ.get("HUSKY_PUBLIC_URL", "https://ssc-husky.ru").rstrip("/"),
         STATIC_EXPORT=False,
         SESSION_COOKIE_SECURE=production,

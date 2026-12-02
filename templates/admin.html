@@ -377,14 +377,14 @@
             {% for a in applications %}
             <tr>
               <td class="pos">{{ a.id }}</td>
-              <td>{{ a.created_at }}</td>
+              <td><time datetime="{{ a.created_at.isoformat(timespec='seconds') }}Z">{{ a.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</time></td>
               <td>{{ a.name }}</td>
               <td>{{ a.group_name }}</td>
               <td><span class="badge">{{ a.discipline }}</span></td>
               <td class="admin-app-contact">{{ a.contact }}</td>
               <td>
                 {% if a.consent_at %}
-                  <time datetime="{{ a.consent_at }}">{{ a.consent_at.replace('T', ' ').removesuffix('Z') }}</time><br>
+                  <time datetime="{{ a.consent_at.isoformat(timespec='seconds') }}Z">{{ a.consent_at.strftime('%Y-%m-%d %H:%M:%S') }}</time><br>
                   {% if a.consent_version in consent_versions %}
                   <a href="{{ url_for('forms.consent', version=a.consent_version) }}">Редакция {{ a.consent_version }}</a>
                   {% else %}

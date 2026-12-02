@@ -58,7 +58,7 @@ def _current_admin():
     if not admin_id:
         return None
     row = get_db().execute(
-        "SELECT id, username, role, display_name, password_hash FROM admins WHERE id = ?",
+        "SELECT id, username, role, display_name, password_hash FROM admins WHERE id = %s",
         (admin_id,),
     ).fetchone()
     if row is None or not hmac.compare_digest(
@@ -138,12 +138,14 @@ def dashboard():
             for row in db.execute("SELECT * FROM news ORDER BY sort, id DESC")
         ]
     elif active_tab == "applications":
-        total = db.execute("SELECT count(*) FROM applications").fetchone()[0]
+        total = db.execute("SELECT count(*) AS total FROM applications").fetchone()["total"]
         pages = max(1, (total + APPLICATIONS_PER_PAGE - 1) // APPLICATIONS_PER_PAGE)
         page = min(max(request.args.get("page", 1, type=int), 1), pages)
         content.update(
             applications=db.execute(
-                "SELECT * FROM applications ORDER BY id DESC LIMIT ? OFFSET ?",
+                "SELECT id, name, group_name, discipline, contact, consent_version, "
+                "created_at AT TIME ZONE 'UTC' AS created_at, consent_at AT TIME ZONE 'UTC' AS consent_at "
+                "FROM applications ORDER BY id DESC LIMIT %s OFFSET %s",
                 (APPLICATIONS_PER_PAGE, (page - 1) * APPLICATIONS_PER_PAGE),
             ).fetchall(),
             application_total=total,
@@ -173,7 +175,7 @@ def login():
     password = request.form.get("password", "")
     db = get_db()
     user = db.execute(
-        "SELECT * FROM admins WHERE username = ?", (username,)
+        "SELECT * FROM admins WHERE username = %s", (username,)
     ).fetchone()
 
     if (
@@ -221,10 +223,9 @@ def add_training():
     db = get_db()
     db.execute(
         "INSERT INTO trainings (day_of_week, time_slot, discipline, place, coach, note, sort)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        " VALUES (%s, %s, %s, %s, %s, %s, %s)",
         (day_of_week, time_slot, discipline, place, coach, note, sort),
     )
-    db.commit()
     flash("Тренировка добавлена в расписание.", "ok")
     return redirect(url_for("admin.dashboard", tab="trainings"))
 
@@ -246,11 +247,10 @@ def update_training(item_id):
 
     db = get_db()
     db.execute(
-        "UPDATE trainings SET day_of_week=?, time_slot=?, discipline=?, place=?, coach=?, note=?, sort=?"
-        " WHERE id=?",
+        "UPDATE trainings SET day_of_week=%s, time_slot=%s, discipline=%s, place=%s, coach=%s, note=%s, sort=%s"
+        " WHERE id=%s",
         (day_of_week, time_slot, discipline, place, coach, note, sort, item_id),
     )
-    db.commit()
     flash("Строка расписания сохранена.", "ok")
     return redirect(url_for("admin.dashboard", tab="trainings"))
 
@@ -259,8 +259,7 @@ def update_training(item_id):
 @editor_required
 def delete_training(item_id):
     db = get_db()
-    db.execute("DELETE FROM trainings WHERE id = ?", (item_id,))
-    db.commit()
+    db.execute("DELETE FROM trainings WHERE id = %s", (item_id,))
     flash("Тренировка удалена из расписания.", "ok")
     return redirect(url_for("admin.dashboard", tab="trainings"))
 
@@ -274,10 +273,9 @@ def update_discipline(item_id):
     badge = request.form.get("badge", "").strip()
     db = get_db()
     db.execute(
-        "UPDATE disciplines SET schedule_note = ?, badge = ? WHERE id = ?",
+        "UPDATE disciplines SET schedule_note = %s, badge = %s WHERE id = %s",
         (schedule_note, badge, item_id),
     )
-    db.commit()
     flash("Пометка расписания в карточке дисциплины обновлена.", "ok")
     return redirect(url_for("admin.dashboard", tab="trainings"))
 
@@ -313,10 +311,9 @@ def add_event():
     db = get_db()
     db.execute(
         "INSERT INTO events (title, discipline, event_date, place, status, result, sort)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        " VALUES (%s, %s, %s, %s, %s, %s, %s)",
         (title, discipline, event_date, place, status, result, sort),
     )
-    db.commit()
     flash("Событие добавлено в календарь.", "ok")
     return redirect(url_for("admin.dashboard", tab="events"))
 
@@ -344,11 +341,10 @@ def update_event(item_id):
 
     db = get_db()
     db.execute(
-        "UPDATE events SET title=?, discipline=?, event_date=?, place=?, status=?, result=?, sort=?"
-        " WHERE id=?",
+        "UPDATE events SET title=%s, discipline=%s, event_date=%s, place=%s, status=%s, result=%s, sort=%s"
+        " WHERE id=%s",
         (title, discipline, event_date, place, status, result, sort, item_id),
     )
-    db.commit()
     flash("Событие календаря обновлено.", "ok")
     return redirect(url_for("admin.dashboard", tab="events"))
 
@@ -357,8 +353,7 @@ def update_event(item_id):
 @editor_required
 def delete_event(item_id):
     db = get_db()
-    db.execute("DELETE FROM events WHERE id = ?", (item_id,))
-    db.commit()
+    db.execute("DELETE FROM events WHERE id = %s", (item_id,))
     flash("Событие удалено из календаря.", "ok")
     return redirect(url_for("admin.dashboard", tab="events"))
 
@@ -369,7 +364,7 @@ def delete_event(item_id):
 @editor_required
 def update_leader(item_id):
     db = get_db()
-    row = db.execute("SELECT * FROM leaders WHERE id = ?", (item_id,)).fetchone()
+    row = db.execute("SELECT * FROM leaders WHERE id = %s", (item_id,)).fetchone()
     if row is None:
         flash("Карточка руководителя не найдена.", "error")
         return redirect(url_for("admin.dashboard", tab="leaders"))
@@ -397,10 +392,9 @@ def update_leader(item_id):
         photo_value = fname
 
     db.execute(
-        "UPDATE leaders SET name = ?, role = ?, photo = ? WHERE id = ?",
+        "UPDATE leaders SET name = %s, role = %s, photo = %s WHERE id = %s",
         (name, role_text, photo_value, item_id),
     )
-    db.commit()
     flash("Карточка руководителя обновлена.", "ok")
     return redirect(url_for("admin.dashboard", tab="leaders"))
 
@@ -427,12 +421,11 @@ def add_user():
 
     db = get_db()
     password_hash = generate_password_hash(password)
-    with db:
-        cursor = db.execute(
-            "INSERT INTO admins (username, password_hash, role, display_name) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT(username) DO NOTHING",
-            (username, password_hash, role, display_name or username),
-        )
+    cursor = db.execute(
+        "INSERT INTO admins (username, password_hash, role, display_name) VALUES (%s, %s, %s, %s) "
+        "ON CONFLICT(username) DO NOTHING",
+        (username, password_hash, role, display_name or username),
+    )
     if not cursor.rowcount:
         flash("Пользователь с таким логином уже существует.", "error")
         return redirect(url_for("admin.dashboard", tab="access"))
@@ -454,10 +447,9 @@ def reset_user_password(user_id):
 
     db = get_db()
     db.execute(
-        "UPDATE admins SET password_hash = ? WHERE id = ?",
+        "UPDATE admins SET password_hash = %s WHERE id = %s",
         (generate_password_hash(password), user_id),
     )
-    db.commit()
     flash("Пароль пользователя обновлён.", "ok")
     return redirect(url_for("admin.dashboard", tab="access"))
 
@@ -470,7 +462,6 @@ def delete_user(user_id):
         return redirect(url_for("admin.dashboard", tab="access"))
 
     db = get_db()
-    db.execute("DELETE FROM admins WHERE id = ?", (user_id,))
-    db.commit()
+    db.execute("DELETE FROM admins WHERE id = %s", (user_id,))
     flash("Доступ пользователя отозван.", "ok")
     return redirect(url_for("admin.dashboard", tab="access"))

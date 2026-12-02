@@ -29,17 +29,17 @@ def join():
         consent_given = request.form.getlist("consent") == [CONSENT_VERSION]
         if not consent_given:
             error = "Поставьте отметку о согласии на обработку персональных данных."
-        elif not all(0 < len(values[name]) <= limit for name, limit in FIELD_LIMITS.items()):
+        elif not all(0 < len(values[name]) <= limit and "\x00" not in values[name]
+                     for name, limit in FIELD_LIMITS.items()):
             error = "Заполните имя, вуз или группу и контакт с учётом допустимой длины полей."
         elif values["discipline"] not in disciplines:
             error = "Выберите спортивную дисциплину."
         else:
-            with db:
-                db.execute(
-                    "INSERT INTO applications (name, group_name, discipline, contact, consent_at, consent_version) "
-                    "VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), ?)",
-                    (values["name"], values["group"], values["discipline"], values["contact"], CONSENT_VERSION),
-                )
+            db.execute(
+                "INSERT INTO applications (name, group_name, discipline, contact, consent_at, consent_version) "
+                "VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP, %s)",
+                (values["name"], values["group"], values["discipline"], values["contact"], CONSENT_VERSION),
+            )
             flash("Заявка принята!", "application_received")
             return redirect(url_for("forms.join"), code=303)
 

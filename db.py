@@ -1,70 +1,53 @@
-import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
+from uuid import uuid4
 
 import click
+import psycopg
 from flask import current_app, g
 from flask.cli import with_appcontext
+from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
+from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash
 
 from security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, valid_new_password
 
-SCHEMA_VERSION = 3
-
-
-def _db_path():
-    return Path(current_app.config["DATA_DIR"]) / "data" / "haski.db"
+def _connect(conninfo):
+    if not conninfo:
+        raise RuntimeError("Укажите строку подключения PostgreSQL в HUSKY_DATABASE_URL.")
+    return psycopg.connect(conninfo, autocommit=True, connect_timeout=5, row_factory=dict_row)
 
 
 def get_db():
     if "db" not in g:
-        path = _db_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        g.db = sqlite3.connect(path, timeout=10)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
-        if g.db.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
-            _initialize_schema(g.db)
+        g.db = _connect(current_app.config["DATABASE_URL"])
     return g.db
 
 
-def _initialize_schema(db):
-    with db:
-        # A concurrent worker may have finished setup while we waited for the lock.
-        db.execute("BEGIN IMMEDIATE")
-        version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version >= SCHEMA_VERSION:
+def init_db():
+    db = get_db()
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(hashtext('ssc-husky schema'), hashtext(current_schema()::text))")
+        db.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY)")
+        if db.execute("SELECT 1 FROM schema_migrations WHERE version = 1").fetchone():
             return
-        if version < 1:
-            columns = {row["name"] for row in db.execute("PRAGMA table_info(applications)")}
-            if columns:
-                for column in ("consent_at", "consent_version"):
-                    if column not in columns:
-                        db.execute(f"ALTER TABLE applications ADD COLUMN {column} TEXT")
-            else:
-                _run_schema(db, "schema.sql")
-        if version < 2:
-            columns = {row["name"] for row in db.execute("PRAGMA table_info(news)")}
-            if "post_url" in columns and "vk_url" not in columns:
-                db.execute("ALTER TABLE news RENAME COLUMN post_url TO vk_url")
-            elif "vk_url" not in columns:
-                db.execute("ALTER TABLE news ADD COLUMN vk_url TEXT NOT NULL DEFAULT ''")
-            _run_schema(db, "migrations/002_content.sql")
-        if version < 3:
-            _run_schema(db, "migrations/003_album_dimensions.sql")
-        db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        schema = Path(current_app.root_path, "schema.sql").read_text(encoding="utf-8")
+        db.execute(schema, prepare=False)
+        db.execute("INSERT INTO schema_migrations (version) VALUES (1)")
 
 
-def _run_schema(db, filename):
-    schema = Path(current_app.root_path, filename).read_text(encoding="utf-8")
-    # executescript would commit the open transaction before running the schema.
-    statement = ""
-    for line in schema.splitlines(keepends=True):
-        statement += line
-        if sqlite3.complete_statement(statement):
-            db.execute(statement)
-            statement = ""
-    if statement.strip():
-        raise RuntimeError(f"Незавершённое выражение в {filename}")
+@contextmanager
+def temporary_schema(conninfo):
+    """Provide an isolated schema for a static build or an integration test."""
+    name = f"husky_tmp_{uuid4().hex}"
+    with _connect(conninfo) as db:
+        db.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(name)))
+        try:
+            options = conninfo_to_dict(conninfo).get("options", "")
+            yield make_conninfo(conninfo, options=f"{options} -c search_path={name}".strip())
+        finally:
+            db.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(name)))
 
 
 def close_db(error=None):
@@ -76,10 +59,9 @@ def close_db(error=None):
 @click.command("init-db")
 @with_appcontext
 def init_db_command():
-    """Создаёт или обновляет SQLite без удаления данных."""
-    db = get_db()
-    db.execute("PRAGMA journal_mode = WAL").fetchone()
-    click.echo(f"База данных готова: {_db_path()}")
+    """Создаёт таблицы и стартовый контент PostgreSQL."""
+    init_db()
+    click.echo("База PostgreSQL готова.")
 
 
 @click.command("set-admin")
@@ -97,14 +79,12 @@ def set_admin_command(username, password):
         )
 
     password_hash = generate_password_hash(password)
-    db = get_db()
-    with db:
-        db.execute(
-            "INSERT INTO admins (username, password_hash, role, display_name) "
-            "VALUES (?, ?, 'admin', ?) "
-            "ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, role = 'admin'",
-            (username, password_hash, username),
-        )
+    get_db().execute(
+        "INSERT INTO admins (username, password_hash, role, display_name) "
+        "VALUES (%s, %s, 'admin', %s) "
+        "ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, role = 'admin'",
+        (username, password_hash, username),
+    )
     click.echo(f"У администратора «{username}» установлен пароль.")
 
 

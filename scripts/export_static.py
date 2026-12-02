@@ -11,6 +11,7 @@
   • static/ копируется целиком (картинки, css, js).
 Запускать при поднятом живом сервере не нужно — рендер идёт через test_client.
 """
+import os
 import re
 import shutil
 import sys
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app import create_app  # noqa: E402
+from db import init_db, temporary_schema  # noqa: E402
 from routes.forms import CONSENT_VERSIONS  # noqa: E402
 
 BASE = "/ssc-husky"          # префикс GitHub Pages (имя репозитория)
@@ -39,12 +41,21 @@ def rewrite(html: str) -> str:
 
 def main(out_dir: str) -> None:
     out = Path(out_dir)
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
+    with temporary_schema(os.environ.get("HUSKY_DATABASE_URL")) as database_url, TemporaryDirectory(
+        prefix="husky-static-"
+    ) as data_dir:
+        app = create_app({
+            "DATA_DIR": Path(data_dir),
+            "DATABASE_URL": database_url,
+            "STATIC_EXPORT": True,
+            "TRUSTED_HOSTS": None,
+        })
+        with app.app_context():
+            init_db()
 
-    with TemporaryDirectory(prefix="husky-static-") as data_dir:
-        app = create_app({"DATA_DIR": Path(data_dir), "STATIC_EXPORT": True, "TRUSTED_HOSTS": None})
+        if out.exists():
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
         client = app.test_client()
         for page in PAGES:
             url = "/" if page == "" else ("/" + page + "/")

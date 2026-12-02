@@ -30,6 +30,18 @@ def _date(value):
     return datetime.strptime(value, "%d.%m.%Y").date().strftime("%d.%m.%Y")
 
 
+def _lock_record(db, section, item_id):
+    if section == "album":
+        # Two editors can change the cover even when there is no featured photo yet.
+        db.execute("LOCK TABLE album IN SHARE ROW EXCLUSIVE MODE")
+    if item_id is None:
+        return None
+    row = db.execute(f"SELECT * FROM {section} WHERE id = %s FOR UPDATE", (item_id,)).fetchone()
+    if row is None:
+        abort(404)
+    return row
+
+
 def _save(section, item_id, values, upload=None):
     image_column = IMAGE_COLUMNS.get(section)
     new_image = None
@@ -45,25 +57,21 @@ def _save(section, item_id, values, upload=None):
 
     try:
         db = get_db()
-        with db:
-            db.execute("BEGIN IMMEDIATE")
-            if item_id is not None:
-                previous = db.execute(f"SELECT * FROM {section} WHERE id = ?", (item_id,)).fetchone()
-                if previous is None:
-                    abort(404)
-                if image_column in values:
-                    old_image = previous[image_column]
+        with db.transaction():
+            previous = _lock_record(db, section, item_id)
+            if previous is not None and image_column in values:
+                old_image = previous[image_column]
 
             if section == "album" and values["featured"]:
                 db.execute("UPDATE album SET featured = 0 WHERE featured = 1")
             # Table and column names come from the routes below.
             if item_id is None:
                 columns = ", ".join(values)
-                placeholders = ", ".join("?" for _ in values)
+                placeholders = ", ".join("%s" for _ in values)
                 db.execute(f"INSERT INTO {section} ({columns}) VALUES ({placeholders})", tuple(values.values()))
             else:
-                assignments = ", ".join(f"{column} = ?" for column in values)
-                db.execute(f"UPDATE {section} SET {assignments} WHERE id = ?", (*values.values(), item_id))
+                assignments = ", ".join(f"{column} = %s" for column in values)
+                db.execute(f"UPDATE {section} SET {assignments} WHERE id = %s", (*values.values(), item_id))
     except Exception:
         remove_image(section, new_image)
         raise
@@ -141,12 +149,9 @@ def save_news(item_id):
 @admin_only
 def delete_record(section, item_id):
     db = get_db()
-    with db:
-        db.execute("BEGIN IMMEDIATE")
-        previous = db.execute(f"SELECT * FROM {section} WHERE id = ?", (item_id,)).fetchone()
-        if previous is None:
-            abort(404)
-        db.execute(f"DELETE FROM {section} WHERE id = ?", (item_id,))
+    with db.transaction():
+        previous = _lock_record(db, section, item_id)
+        db.execute(f"DELETE FROM {section} WHERE id = %s", (item_id,))
     if section in IMAGE_COLUMNS:
         remove_image(section, previous[IMAGE_COLUMNS[section]])
     flash("Запись удалена.", "ok")

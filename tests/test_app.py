@@ -1,23 +1,32 @@
 import io
+import os
 import re
-import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 from PIL import Image
 from werkzeug.security import generate_password_hash
 
 from app import create_app
-from db import get_db
+from db import get_db, init_db, temporary_schema
 
 
 class SiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.test_database_url = os.environ.get("HUSKY_TEST_DATABASE_URL")
+        if not cls.test_database_url:
+            raise RuntimeError("Укажите строку подключения тестовой PostgreSQL в HUSKY_TEST_DATABASE_URL.")
+
     def setUp(self):
-        data_dir = tempfile.TemporaryDirectory()
-        self.addCleanup(data_dir.cleanup)
-        self.data_dir = Path(data_dir.name)
-        self.app = create_app({"TESTING": True, "DATA_DIR": self.data_dir})
+        data_dir = self.enterContext(tempfile.TemporaryDirectory())
+        database_url = self.enterContext(temporary_schema(self.test_database_url))
+        self.app = create_app({"TESTING": True, "DATA_DIR": Path(data_dir), "DATABASE_URL": database_url})
+        with self.app.app_context():
+            init_db()
 
     def token(self, client, path):
         response = client.get(path)
@@ -53,7 +62,7 @@ class SiteTests(unittest.TestCase):
 
     def record(self, table, column, value):
         with self.app.app_context():
-            return get_db().execute(f"SELECT * FROM {table} WHERE {column} = ?", (value,)).fetchone()
+            return get_db().execute(f"SELECT * FROM {table} WHERE {column} = %s", (value,)).fetchone()
 
     @staticmethod
     def photo(color):
@@ -79,7 +88,7 @@ class SiteTests(unittest.TestCase):
             with self.subTest(extra=extra):
                 self.assertEqual(client.post("/join/", data={**fields, **extra}).status_code, 400)
         with self.app.app_context():
-            self.assertEqual(get_db().execute("SELECT count(*) FROM applications").fetchone()[0], 0)
+            self.assertEqual(get_db().execute("SELECT count(*) AS total FROM applications").fetchone()["total"], 0)
 
         response = client.post("/join/", data={**fields, "consent": "v1"})
         self.assertEqual(response.status_code, 303)
@@ -89,19 +98,23 @@ class SiteTests(unittest.TestCase):
             row = get_db().execute("SELECT * FROM applications").fetchone()
             self.assertEqual(row["contact"], fields["contact"])
             self.assertEqual(row["consent_version"], "v1")
-            self.assertRegex(row["consent_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+            self.assertEqual(row["consent_at"], row["created_at"])
+            self.assertIsNotNone(row["consent_at"].utcoffset())
+        admin = self.login("admin", self.create_admin(), "applications")
+        applications = admin.get("/admin/?tab=applications").get_data(as_text=True)
+        self.assertRegex(applications, r'<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z">')
 
     def test_only_admins_can_open_paginated_applications(self):
         password = self.create_admin()
         with self.app.app_context():
             db = get_db()
-            with db:
+            with db.transaction(), db.cursor() as cursor:
                 db.execute(
-                    "INSERT INTO admins (username, password_hash, role) VALUES ('editor', ?, 'editor')",
+                    "INSERT INTO admins (username, password_hash, role) VALUES ('editor', %s, 'editor')",
                     (generate_password_hash("test editor password"),),
                 )
-                db.executemany(
-                    "INSERT INTO applications (name, group_name, discipline, contact) VALUES (?, ?, ?, ?)",
+                cursor.executemany(
+                    "INSERT INTO applications (name, group_name, discipline, contact) VALUES (%s, %s, %s, %s)",
                     [(f"Заявка {number:03}", "М-103", "Дартс", f"fixture{number:03}@example.test")
                      for number in range(1, 52)],
                 )
@@ -136,7 +149,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn(b"https://yandex.ru/maps/", schedule)
         self.assertIn(b"Fixture%20Sports%20Hall", schedule)
         with self.app.app_context():
-            slot_id = get_db().execute("SELECT id FROM trainings WHERE place = ?", (slot["place"],)).fetchone()[0]
+            slot_id = get_db().execute("SELECT id FROM trainings WHERE place = %s", (slot["place"],)).fetchone()["id"]
         slot["place"] = "Updated Sports Hall"
         self.assertEqual(admin.post(f"/admin/trainings/{slot_id}/update/", data=slot).status_code, 302)
         self.assertIn(b"Updated Sports Hall", visitor.get("/schedule/").data)
@@ -229,68 +242,48 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn(b"Updated news", visitor.get("/news/").data)
         self.assertEqual(visitor.get(image_url).status_code, 404)
 
-    def test_init_db_migrates_existing_data_without_resetting_it(self):
-        path = self.data_dir / "data" / "haski.db"
-        path.parent.mkdir()
-        # Reproduce the original schema, which lacked the two consent fields.
-        schema = Path(self.app.root_path, "schema.sql").read_text(encoding="utf-8")
-        schema = schema.replace(",\n  consent_at      TEXT,\n  consent_version TEXT", "")
-        db = sqlite3.connect(path)
-        with db:
-            db.executescript(schema)
-            db.execute("ALTER TABLE news DROP COLUMN vk_url")
-            db.execute(
-                "INSERT INTO applications (name, group_name, discipline, contact) VALUES (?, ?, ?, ?)",
-                ("Старая заявка", "М-103", "Дартс", "old@example.test"),
-            )
-            db.execute("UPDATE trainings SET place = 'Existing schedule' WHERE id = 1")
-            db.execute("UPDATE news SET title = 'Existing news' WHERE id = 1")
-        db.close()
+    def test_init_db_can_be_repeated_without_resetting_content(self):
+        with self.app.app_context():
+            get_db().execute("UPDATE news SET title = 'Existing news' WHERE id = 1")
+            get_db().execute("UPDATE album SET title = 'Existing album cover' WHERE id = 1")
+            get_db().execute("DELETE FROM album WHERE id = 2")
 
         runner = self.app.test_cli_runner()
         for _ in range(2):
             result = runner.invoke(args=["init-db"])
             self.assertEqual(result.exit_code, 0, (result.output, result.exception))
-        with self.app.app_context():
-            db = get_db()
-            old = db.execute("SELECT * FROM applications").fetchone()
-            self.assertEqual(old["contact"], "old@example.test")
-            self.assertIsNone(old["consent_at"])
-            self.assertIsNone(old["consent_version"])
-            self.assertEqual(db.execute("SELECT place FROM trainings WHERE id = 1").fetchone()[0], "Existing schedule")
-            self.assertEqual(tuple(db.execute("SELECT title, vk_url FROM news WHERE id = 1").fetchone()), ("Existing news", ""))
-            self.assertEqual(db.execute("SELECT count(*) FROM album").fetchone()[0], 26)
-            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "wal")
-            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
-    def test_existing_main_vk_post_is_visible_after_upgrade(self):
-        path = self.data_dir / "data" / "haski.db"
-        path.parent.mkdir()
-        schema = Path(self.app.root_path, "schema.sql").read_text(encoding="utf-8")
-        db = sqlite3.connect(path)
-        with db:
-            db.executescript(schema.replace("vk_url", "post_url"))
-        db.close()
-        news = self.app.test_client().get("/news/")
-        self.assertEqual(news.status_code, 200)
-        self.assertIn(b"https://vk.ru/wall-227779289_138", news.data)
-        self.assertIn(b"/static/assets/news/news_138.jpg", news.data)
-
-    def test_album_dimension_upgrade_preserves_existing_album_edits(self):
-        path = self.data_dir / "data" / "haski.db"
-        path.parent.mkdir()
-        root = Path(self.app.root_path)
-        db = sqlite3.connect(path)
-        with db:
-            db.executescript((root / "schema.sql").read_text(encoding="utf-8"))
-            db.executescript((root / "migrations/002_content.sql").read_text(encoding="utf-8"))
-            db.execute("UPDATE album SET title = 'Custom cover' WHERE id = 1")
-            db.execute("DELETE FROM album WHERE id = 2")
-            db.execute("PRAGMA user_version = 2")
-        db.close()
-
+        news = self.record("news", "id", 1)
+        self.assertEqual(news["title"], "Existing news")
+        self.assertEqual(news["vk_url"], "https://vk.ru/wall-227779289_138")
         cover = self.record("album", "id", 1)
-        self.assertEqual(cover["title"], "Custom cover")
-        with Image.open(root / "static" / "assets" / "album" / cover["file"]) as original:
+        self.assertEqual(cover["title"], "Existing album cover")
+        with Image.open(Path(self.app.root_path, "static", "assets", "album", cover["file"])) as original:
             self.assertEqual((cover["width"], cover["height"]), original.size)
         self.assertIsNone(self.record("album", "id", 2))
+
+    def test_concurrent_album_uploads_keep_one_cover(self):
+        password = self.create_admin()
+        editors = [self.login("admin", password, "album") for _ in range(2)]
+        with self.app.app_context():
+            get_db().execute("UPDATE album SET featured = 0")
+        barrier = Barrier(2)
+
+        def upload(arguments):
+            browser, color = arguments
+            token = self.token(browser, "/admin/?tab=album")
+            barrier.wait(timeout=5)
+            return browser.post("/admin/album/add/", data={
+                "_csrf_token": token, "title": f"Photo {color}", "cat": "team",
+                "featured": "1", "image": self.photo(color),
+            }).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            statuses = list(executor.map(upload, zip(editors, ("red", "blue"))))
+        self.assertEqual(statuses, [303, 303])
+        self.assertIsNotNone(self.record("album", "title", "Photo red"))
+        self.assertIsNotNone(self.record("album", "title", "Photo blue"))
+        with self.app.app_context():
+            covers = get_db().execute("SELECT title FROM album WHERE featured = 1").fetchall()
+        self.assertEqual(len(covers), 1)
+        self.assertIn(covers[0]["title"], ("Photo red", "Photo blue"))

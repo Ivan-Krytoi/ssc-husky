@@ -1,15 +1,16 @@
 # ССК «Хаски»
 
-Сайт студенческого спортивного клуба на Flask и SQLite. Заявки, расписание, события и учётные записи хранятся в одной базе. GitHub Pages публикует статическое демо со ссылками на форму записи, актуальное расписание и панель основного сайта.
+Сайт студенческого спортивного клуба на Flask и PostgreSQL. Заявки, расписание, события и учётные записи хранятся в PostgreSQL. GitHub Pages публикует статическое демо со ссылками на форму записи, актуальное расписание и панель основного сайта.
 
 - [Статическое демо](https://ivan-krytoi.github.io/ssc-husky/)
 - [Репозиторий](https://github.com/Ivan-Krytoi/ssc-husky)
 
 ## Локальный запуск
 
-Выполните из корня проекта в PowerShell.
+Создайте отдельную БД PostgreSQL для разработки. Роль из строки подключения должна быть владельцем базы. Выполните из корня проекта в PowerShell.
 
 ```powershell
+$env:HUSKY_DATABASE_URL = 'postgresql://husky_dev:YOUR_PASSWORD@127.0.0.1/ssc_husky_dev'
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m flask --app app init-db
@@ -21,16 +22,20 @@ python -m venv .venv
 
 ## Первый продакшн-запуск в готовом Proxmox LXC
 
-Выполните команды от root внутри уже запущенного контейнера Debian 12/13 с systemd. В примерах используется домен `ssc-husky.ru`. Для другого домена замените его в `/etc/ssc-husky.env` (`HUSKY_TRUSTED_HOSTS`), в настройках HTTPS и в командах проверки.
+Выполните команды от root внутри уже запущенного контейнера Debian 12/13 с systemd. PostgreSQL и приложение работают в одном LXC. При первом запуске приложение заполнит новую БД стартовым контентом проекта, а список заявок будет пустым.
+
+В примерах используется домен `ssc-husky.ru`. Для другого домена замените его в `/etc/ssc-husky.env` (`HUSKY_TRUSTED_HOSTS`), в настройках HTTPS и в командах проверки.
 
 ### 1. Установите зависимости и получите код
 
 ```bash
 apt update
-apt install -y git python3 python3-venv ca-certificates sqlite3 curl openssl
+apt install -y git python3 python3-venv ca-certificates postgresql curl openssl
 
 git clone --branch production --single-branch https://github.com/Ivan-Krytoi/ssc-husky.git /opt/ssc-husky
 ```
+
+Если в `/opt/ssc-husky` уже есть рабочая копия ветки `production`, обновите её командой `git -C /opt/ssc-husky pull --ff-only origin production`.
 
 Если запускаете из готового архива, скопируйте `ssc-husky-lxc.zip` в `/root/` контейнера и выполните эти команды вместо `git clone`.
 
@@ -39,40 +44,63 @@ install -d -m 0755 /opt/ssc-husky
 python3 -m zipfile -e /root/ssc-husky-lxc.zip /opt/ssc-husky
 ```
 
-### 2. Создайте окружение, базу и первого администратора
+### 2. Создайте роль и базу PostgreSQL
+
+```bash
+id -u ssc-husky >/dev/null 2>&1 || useradd --system --user-group --home-dir /var/lib/ssc-husky --shell /usr/sbin/nologin ssc-husky
+install -d -m 0750 -o ssc-husky -g ssc-husky /var/lib/ssc-husky
+
+systemctl enable --now postgresql
+runuser -u postgres -- createuser --no-superuser --no-createdb --no-createrole ssc-husky
+runuser -u postgres -- createdb --owner=ssc-husky --encoding=UTF8 --template=template0 ssc_husky
+runuser -u ssc-husky -- psql -h /var/run/postgresql -U ssc-husky -d ssc_husky -c 'SELECT current_user, current_database();'
+```
+
+Последняя команда должна показать роль `ssc-husky` и БД `ssc_husky`. Приложение подключается через Unix-сокет `/var/run/postgresql` с аутентификацией `peer` по системному имени пользователя. [Документация PostgreSQL по peer-аутентификации](https://www.postgresql.org/docs/17/auth-peer.html)
+
+Если в контейнере уже настроен собственный `pg_hba.conf` и проверка запрашивает пароль или отклоняет подключение, найдите файл командой `runuser -u postgres -- psql -Atc 'SHOW hba_file'`. Добавьте строку `local ssc_husky ssc-husky peer` перед общей строкой для локальных подключений. Перечитайте конфигурацию командой `runuser -u postgres -- psql -c 'SELECT pg_reload_conf();'` и повторите проверку подключения.
+
+### 3. Установите приложение и создайте администратора
 
 ```bash
 cd /opt/ssc-husky
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
-id -u ssc-husky >/dev/null 2>&1 || useradd --system --user-group --home-dir /var/lib/ssc-husky --shell /usr/sbin/nologin ssc-husky
-install -d -m 0750 -o ssc-husky -g ssc-husky /var/lib/ssc-husky /var/lib/ssc-husky/data
-
 if [ ! -e /etc/ssc-husky.env ]; then
   install -m 0600 deploy/ssc-husky.env.example /etc/ssc-husky.env
   printf 'HUSKY_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" >> /etc/ssc-husky.env
 fi
+if ! grep -q '^HUSKY_DATABASE_URL=' /etc/ssc-husky.env; then
+  grep '^HUSKY_DATABASE_URL=' deploy/ssc-husky.env.example >> /etc/ssc-husky.env
+fi
 
-umask 027
-runuser -u ssc-husky -- env HUSKY_DATA_DIR=/var/lib/ssc-husky .venv/bin/flask --app app set-admin admin
+(
+  umask 027
+  set -a
+  . /etc/ssc-husky.env
+  set +a
+  runuser -u ssc-husky -- .venv/bin/flask --app app init-db &&
+  runuser -u ssc-husky -- .venv/bin/flask --app app set-admin admin
+)
 ```
 
-Задайте уникальный пароль для `admin` длиной от 14 символов. При первом запуске команда создаст `/var/lib/ssc-husky/data/haski.db` и заполнит её стартовым контентом проекта. Список заявок будет пустым. Новые фото будут сохраняться в `/var/lib/ssc-husky/leaders` и `/var/lib/ssc-husky/media`.
+Задайте уникальный пароль для `admin` длиной от 14 символов. `init-db` создаёт таблицы и стартовые записи в `ssc_husky`. Загруженные фото сохраняются в `/var/lib/ssc-husky/leaders` и `/var/lib/ssc-husky/media`.
 
-### 3. Запустите приложение через systemd
+### 4. Запустите приложение через systemd
 
 ```bash
 cd /opt/ssc-husky
 install -m 0644 deploy/ssc-husky.service /etc/systemd/system/ssc-husky.service
 systemctl daemon-reload
-systemctl enable --now ssc-husky
+systemctl enable ssc-husky
+systemctl restart ssc-husky
 curl -fsSI --retry 5 --retry-connrefused --retry-delay 1 -H 'Host: ssc-husky.ru' http://127.0.0.1:8000/
 ```
 
 Gunicorn принимает запросы на `127.0.0.1:8000` внутри контейнера. При успешном запуске `curl` покажет HTTP 200.
 
-### 4. Подключите HTTPS
+### 5. Подключите HTTPS
 
 Если HTTPS уже обслуживает прокси в контейнере, задайте для `ssc-husky.ru` upstream `http://127.0.0.1:8000`. Передавайте исходный `Host` и `X-Forwarded-Proto: https`. Если TLS завершается на отдельном прокси, используйте существующий вход в контейнер, который передаёт запросы Gunicorn с этими заголовками.
 
@@ -84,7 +112,7 @@ systemctl enable --now caddy
 systemctl reload caddy
 ```
 
-### 5. Проверьте сайт по публичному адресу
+### 6. Проверьте сайт по публичному адресу
 
 ```bash
 curl -fsSI https://ssc-husky.ru/
@@ -94,17 +122,17 @@ curl -fsSI https://ssc-husky.ru/admin/
 
 В браузере войдите в `/admin/` под `admin`, откройте вкладку «Заявки» и убедитесь, что она пуста. Проверьте расписание на `/schedule/` и ссылку на согласие в форме `/join/`.
 
-Для диагностики смотрите `journalctl -u ssc-husky -n 100 --no-pager`. Если используете Caddy, его журнал доступен через `journalctl -u caddy -n 100 --no-pager`.
+Для диагностики приложения смотрите `journalctl -u ssc-husky -n 100 --no-pager`. Состояние кластера PostgreSQL покажет `pg_lsclusters`. Если используете Caddy, его журнал доступен через `journalctl -u caddy -n 100 --no-pager`.
 
 ## Обновление и резервная копия
 
-Храните резервные копии SQLite и фотографий отдельно от кода и контейнера. Если в это время редактируют фото, остановите приложение на время копирования, чтобы записи в SQLite соответствовали файлам. [Документация SQLite по команде .backup](https://www.sqlite.org/cli.html)
+Храните резервные копии PostgreSQL и фотографий отдельно от кода и контейнера. Если в это время редактируют фото, остановите приложение на время копирования, чтобы записи в базе соответствовали файлам. [Документация PostgreSQL по pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html)
 
 ```bash
 umask 077
 install -d -m 0700 /var/backups/ssc-husky
 stamp=$(date +%F-%H%M%S)
-sqlite3 /var/lib/ssc-husky/data/haski.db ".backup '/var/backups/ssc-husky/haski-$stamp.db'"
+runuser -u ssc-husky -- pg_dump -h /var/run/postgresql -U ssc-husky -d ssc_husky -Fc > "/var/backups/ssc-husky/ssc-husky-$stamp.dump"
 for folder in leaders media; do
   if [ -d "/var/lib/ssc-husky/$folder" ]; then
     tar -czf "/var/backups/ssc-husky/$folder-$stamp.tar.gz" -C /var/lib/ssc-husky "$folder"
@@ -128,10 +156,13 @@ done
 .\.venv\Scripts\python.exe scripts/export_static.py out_dir
 ```
 
-При другом основном домене установите `HUSKY_PUBLIC_URL` в окружении сборки. Экспорт использует временную базу с исходным расписанием.
+Экспорт использует `HUSKY_DATABASE_URL` и создаёт временную схему со стартовым контентом. Роль подключения должна иметь право создавать схемы. При другом основном домене установите `HUSKY_PUBLIC_URL` в окружении сборки.
 
 ## Проверки приложения
 
 ```powershell
+$env:HUSKY_TEST_DATABASE_URL = 'postgresql://husky_dev:YOUR_PASSWORD@127.0.0.1/ssc_husky_dev'
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
+
+Тесты создают и удаляют собственные временные схемы в указанной БД.

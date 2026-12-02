@@ -11,6 +11,23 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: husky
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: husky
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U husky -d husky"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HUSKY_DATABASE_URL: postgresql://husky:local-ci-only@127.0.0.1:5432/husky
+      HUSKY_TEST_DATABASE_URL: postgresql://husky:local-ci-only@127.0.0.1:5432/husky
     steps:
       - uses: actions/checkout@v4
 
@@ -18,11 +35,15 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install dependencies and test on PostgreSQL
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+
       - name: Build static site and push to gh-pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          pip install -r requirements.txt
           python scripts/export_static.py /tmp/gh-pages-out
           cd /tmp/gh-pages-out
           touch .nojekyll
