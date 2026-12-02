@@ -35,17 +35,20 @@
     return '<svg class="' + (cls || 'svg-icon svg-inline') + '" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-' + id + '"></use></svg>';
   }
 
+  var HOUSE_113A = 'https://yandex.ru/maps/56/chelyabinsk/house/komsomolskiy_prospekt_113a/YkgYdA9lSkAOQFtvfX15dXlgZQ==/?ll=61.285359%2C55.184531&z=17';
+  var HOUSE_92 = 'https://yandex.ru/maps/56/chelyabinsk/?mode=search&text=' + encodeURIComponent('Челябинск, Комсомольский проспект, 92') + '&ll=61.294855%2C55.192805&z=17';
+
   function resolveMapUrl(place) {
     var raw = String(place == null ? '' : place).trim();
     var low = raw.toLowerCase();
     if (!raw || raw === '—' || low.indexOf('юуту') !== -1 || low.indexOf('113') !== -1) {
-      return 'https://yandex.ru/maps/?pt=61.285359,55.184531&z=17&l=map';
+      return HOUSE_113A;
     }
     if (low.indexOf('лыжн') !== -1 || low.indexOf('стадион') !== -1) {
-      return 'https://yandex.ru/maps/?pt=61.294855,55.192805&z=17&l=map';
+      return HOUSE_92;
     }
     var q = low.indexOf('челябинск') !== -1 ? raw : ('Челябинск, ' + raw);
-    return 'https://yandex.ru/maps/?text=' + encodeURIComponent(q) + '&z=17';
+    return 'https://yandex.ru/maps/56/chelyabinsk/?mode=search&text=' + encodeURIComponent(q) + '&z=17';
   }
 
   function getJson(tableAndQuery) {
