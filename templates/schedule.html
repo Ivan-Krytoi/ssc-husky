@@ -41,7 +41,16 @@
             <td><b class="schedule-day">{{ t.day_of_week }}</b></td>
             <td class="schedule-time">{{ icon('clock', 'svg-icon svg-inline') }} {{ t.time_slot }}</td>
             <td><span class="badge">{{ t.discipline }}</span></td>
-            <td>{{ icon('pin', 'svg-icon svg-inline') }} {{ t.place }}</td>
+            <td>
+              <span class="schedule-place">
+                <a class="schedule-pin-link" href="{{ t.map_url }}" target="_blank" rel="noopener"
+                   title="Открыть на Яндекс Картах: {{ t.place }}"
+                   aria-label="Открыть на Яндекс Картах: {{ t.place }}">
+                  {{ icon('pin', 'svg-icon') }}
+                </a>
+                <span>{{ t.place }}</span>
+              </span>
+            </td>
             <td>{{ t.coach or '—' }}</td>
             <td><span class="schedule-note">{{ t.note or '—' }}</span></td>
           </tr>
@@ -106,5 +115,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=2) }}"></script>
+<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=3) }}"></script>
 {% endblock %}
