@@ -21,10 +21,16 @@ def get_db():
         need_init = not os.path.exists(path)
         g.db = sqlite3.connect(
             path,
+            timeout=5.0,
             detect_types=sqlite3.PARSE_DECLTYPES,
         )
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
+        g.db.execute("PRAGMA busy_timeout = 5000")
+        try:
+            g.db.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.OperationalError:
+            pass
         if need_init:
             _seed_db(g.db, current_app.root_path)
     return g.db

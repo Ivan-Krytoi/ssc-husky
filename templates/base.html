@@ -3,27 +3,28 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0F17">
   <script>
-    /* Тема — ДО первой отрисовки. Иначе при переходах по вкладкам
-       страница мигает тёмной темой: CSS по умолчанию тёмный, а класс
-       ставит app.js уже после пейнта. Синхронный скрипт в <head>
-       исключает вспышку полностью. */
+    /* Ранняя инициализация класса js и темы ДО первой отрисовки — исключает мигание */
+    document.documentElement.classList.add('js');
     try {
       if (localStorage.getItem('husky-theme') === 'light') {
-        document.documentElement.className += ' theme-light';
+        document.documentElement.classList.add('theme-light');
       }
-    } catch (e) { /* приватный режим — тема по умолчанию */ }
+    } catch (e) {}
   </script>
   <title>{% block title %}ССК «Хаски» — студенческий спорт Южного Урала{% endblock %}</title>
   <meta name="description" content="{% block description %}Студенческий спортивный клуб ЮУТУ «Хаски»: спартакиада вуза, сборные, 6 дисциплин, расписание тренировок и запись на пробное занятие. Челябинск{% endblock %}">
   <link rel="icon" href="{{ url_for('static', filename='assets/favicon.svg') }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v=3) }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=4) }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css', v=7) }}">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap"></noscript>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v=8) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=8) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css', v=9) }}">
   {% block css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -34,13 +35,13 @@
   <header class="header">
     <div class="container header__inner">
       <a class="logo" href="{{ url_for('pages.index') }}"{% if request.path == url_for('pages.index') %} aria-current="page"{% endif %}>
-        <img class="logo__badge" src="{{ url_for('static', filename='assets/Логотип_Хаски_ВК.jpg') }}" alt="" width="48" height="48">
-        <span>
+        <img class="logo__badge" src="{{ url_for('static', filename='assets/Логотип_Хаски_ВК.jpg') }}" alt="" width="48" height="48" decoding="async">
+        <span class="logo__text">
           <span class="logo__name">ССК «ХАСКИ»</span>
           <span class="logo__sub">студенческий спорт ЮУТУ</span>
         </span>
       </a>
-      <nav class="nav" aria-label="Основная навигация">
+      <nav class="nav" id="primaryNav" aria-label="Основная навигация">
         <a href="{{ url_for('pages.sport') }}"{% if request.path == url_for('pages.sport') %} aria-current="page"{% endif %}>Спорт</a>
         <a href="{{ url_for('pages.schedule') }}"{% if request.path == url_for('pages.schedule') %} aria-current="page"{% endif %}>Календарь</a>
         <a href="{{ url_for('pages.results') }}"{% if request.path == url_for('pages.results') %} aria-current="page"{% endif %}>Результаты</a>
@@ -48,16 +49,19 @@
         <a href="{{ url_for('pages.about') }}"{% if request.path == url_for('pages.about') %} aria-current="page"{% endif %}>О клубе</a>
         <a href="{{ url_for('pages.partners') }}"{% if request.path == url_for('pages.partners') %} aria-current="page"{% endif %}>Партнёры</a>
         <a href="{{ url_for('pages.news') }}"{% if request.path == url_for('pages.news') %} aria-current="page"{% endif %}>Новости</a>
+        <a class="nav__cta" href="{{ url_for('forms.join') }}"{% if request.path == url_for('forms.join') %} aria-current="page"{% endif %}>Записаться</a>
       </nav>
-      <button id="themeToggle" class="icon-btn" type="button" aria-pressed="false" title="Светлая/тёмная тема">
-        {{ icon('theme') }}
-        <span class="visually-hidden">Переключить тему</span>
-      </button>
-      <a class="btn btn--primary" href="{{ url_for('forms.join') }}">Записаться</a>
-      <button class="icon-btn burger" type="button" aria-expanded="false">
-        {{ icon('menu') }}
-        <span class="visually-hidden">Меню</span>
-      </button>
+      <div class="header__actions">
+        <button id="themeToggle" class="icon-btn" type="button" aria-pressed="false" title="Светлая/тёмная тема">
+          {{ icon('theme') }}
+          <span class="visually-hidden">Переключить тему</span>
+        </button>
+        <a class="btn btn--primary header__cta" href="{{ url_for('forms.join') }}">Записаться</a>
+        <button class="icon-btn burger" type="button" aria-expanded="false" aria-controls="primaryNav">
+          <span class="burger__glyph" aria-hidden="true">{{ icon('menu') }}</span>
+          <span class="visually-hidden">Меню</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -71,31 +75,37 @@
       <div>
         <h3>ССК «Хаски»</h3>
         <p>Студенческий спортивный клуб ЮУТУ. Работаем с 2012 года — делаем студенческий спорт Южного Урала громче.</p>
-        <p>Комсомольский проспект, 113а, Челябинск</p>
+        <p class="footer__addr">Комсомольский проспект, 113а, Челябинск</p>
       </div>
       <div>
         <h3>Разделы</h3>
-        <a href="{{ url_for('pages.about') }}">О клубе</a><br>
-        <a href="{{ url_for('pages.partners') }}">Партнёры</a><br>
-        <a href="{{ url_for('pages.sport') }}">Спорт</a><br>
-        <a href="{{ url_for('pages.schedule') }}">Календарь и расписание</a><br>
-        <a href="{{ url_for('pages.results') }}">Результаты</a><br>
-        <a href="{{ url_for('pages.album') }}">Альбом</a><br>
-        <a href="{{ url_for('forms.join') }}">Как записаться</a>
+        <ul class="footer__links">
+          <li><a href="{{ url_for('pages.about') }}">О клубе</a></li>
+          <li><a href="{{ url_for('pages.partners') }}">Партнёры</a></li>
+          <li><a href="{{ url_for('pages.sport') }}">Спорт</a></li>
+          <li><a href="{{ url_for('pages.schedule') }}">Календарь и расписание</a></li>
+          <li><a href="{{ url_for('pages.results') }}">Результаты</a></li>
+          <li><a href="{{ url_for('pages.album') }}">Альбом</a></li>
+          <li><a href="{{ url_for('forms.join') }}">Как записаться</a></li>
+        </ul>
       </div>
       <div>
         <h3>Контакты и управление</h3>
-        <a href="https://vk.ru/ssc_husky_official" rel="noopener">ВКонтакте</a><br>
-        <a href="https://vk.ru/asb.tankograd" rel="noopener">Трансляции матчей</a><br>
-        <a href="{{ url_for('forms.join') }}">Форма записи</a><br>
-        <a class="footer__admin-link" href="{{ url_for('admin.dashboard') }}">
-          {{ icon('lock', 'svg-icon svg-inline') }} Управление расписанием
-        </a>
+        <ul class="footer__links">
+          <li><a href="https://vk.ru/ssc_husky_official" target="_blank" rel="noopener">Сообщество ВКонтакте</a></li>
+          <li><a href="https://vk.ru/asb.tankograd" target="_blank" rel="noopener">Трансляции матчей</a></li>
+          <li><a href="{{ url_for('forms.join') }}">Форма записи</a></li>
+          <li>
+            <a class="footer__admin-link" href="{{ url_for('admin.dashboard') }}">
+              {{ icon('lock', 'svg-icon svg-inline') }} Управление расписанием
+            </a>
+          </li>
+        </ul>
       </div>
     </div>
   </footer>
 
-  <script src="{{ url_for('static', filename='js/app.js', v=5) }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js', v=8) }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

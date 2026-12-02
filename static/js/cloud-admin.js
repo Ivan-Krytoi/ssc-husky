@@ -57,8 +57,17 @@
     return '<svg class="svg-icon svg-inline" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-' + id + '"></use></svg>';
   }
 
+  function invalidatePublicCache() {
+    try {
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k.indexOf('husky-cloud-cache:') === 0) sessionStorage.removeItem(k);
+      });
+    } catch (e) {}
+  }
+
   function api(path, opts) {
     opts = opts || {};
+    var method = opts.method || 'GET';
     var token = state.session && state.session.access_token ? state.session.access_token : ANON_KEY;
     var headers = {
       'apikey': ANON_KEY,
@@ -66,11 +75,16 @@
       'Content-Type': 'application/json'
     };
     if (opts.prefer) headers['Prefer'] = opts.prefer;
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10000) : null;
     return fetch(SUPABASE_URL + path, {
-      method: opts.method || 'GET',
+      method: method,
+      signal: ctrl ? ctrl.signal : undefined,
       headers: headers,
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      if (method !== 'GET' && res.ok) invalidatePublicCache();
       if (res.status === 401) {
         saveSession(null);
         state.flash = { type: 'error', text: 'Сессия истекла — войдите заново.' };
@@ -84,6 +98,9 @@
       }
       if (res.status === 204) return null;
       return res.text().then(function (t) { return t ? JSON.parse(t) : null; });
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
     });
   }
 

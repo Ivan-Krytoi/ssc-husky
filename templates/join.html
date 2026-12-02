@@ -18,9 +18,9 @@
         <h2>{{ icon('paw', 'svg-icon svg-inline') }} Заявка принята!</h2>
         <p>Мы свяжемся с вами в течение 1–2 рабочих дней. Заявка сохранена в базе клуба.</p>
         <p class="cta__note">Удобнее написать напрямую? Сообщество ВКонтакте: vk.ru/ssc_husky_official</p>
-        <p style="margin-top: var(--sp-16)">
+        <p style="margin-top: var(--sp-16); display: flex; flex-wrap: wrap; gap: var(--sp-12)">
           <a class="btn btn--plate" href="{{ url_for('pages.index') }}">На главную</a>
-          <a class="btn btn--plate" href="https://vk.ru/ssc_husky_official" rel="noopener">Мы в ВКонтакте</a>
+          <a class="btn btn--plate" href="https://vk.ru/ssc_husky_official" target="_blank" rel="noopener">Мы в ВКонтакте</a>
         </p>
       </div>
     {% else %}
@@ -81,9 +81,9 @@
         <h2>{{ icon('paw', 'svg-icon svg-inline') }} Заявка принята!</h2>
         <p>Мы свяжемся с вами в течение 1–2 рабочих дней. Заявка сохранена в базе клуба.</p>
         <p class="cta__note">Удобнее написать напрямую? Сообщество ВКонтакте: vk.ru/ssc_husky_official</p>
-        <p style="margin-top: var(--sp-16)">
-          <a class="btn btn--plate" href="/">На главную</a>
-          <a class="btn btn--plate" href="https://vk.ru/ssc_husky_official" rel="noopener">Мы в ВКонтакте</a>
+        <p style="margin-top: var(--sp-16); display: flex; flex-wrap: wrap; gap: var(--sp-12)">
+          <a class="btn btn--plate" href="{{ url_for('pages.index') }}">На главную</a>
+          <a class="btn btn--plate" href="https://vk.ru/ssc_husky_official" target="_blank" rel="noopener">Мы в ВКонтакте</a>
         </p>
       </div>
     </template>
@@ -113,5 +113,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/cloud-db.js', v=2) }}"></script>
+<script src="{{ url_for('static', filename='js/cloud-db.js', v=8) }}" defer></script>
 {% endblock %}

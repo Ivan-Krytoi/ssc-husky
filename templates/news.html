@@ -16,8 +16,8 @@
       {% set img_src = n.image if n.image.startswith(('http://', 'https://')) else url_for('static', filename='assets/' + n.image) %}
       <article class="card news-card">
         <a class="news-card__media" href="{{ post_href }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-          <img class="news-card__img" src="{{ img_src }}" width="640" height="427"
-               alt="Фото к новости: {{ n.title }}" loading="lazy">
+          <img class="news-card__img" src="{{ img_src }}" width="840" height="560" decoding="async"
+               alt="Фото к новости: {{ n.title }}" loading="{% if loop.first %}eager{% else %}lazy{% endif %}">
         </a>
         <div class="news-card__body">
           <header>

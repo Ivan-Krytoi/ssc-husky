@@ -1,8 +1,8 @@
 // ============================================================
-// Живая подгрузка расписания, событий и карточек с Supabase
-// Активна на статической сборке (GitHub Pages: html[data-static="1"]),
-// чтобы изменения из облачной админки появлялись на сайте мгновенно.
-// В локальном Flask-режиме источником правды остаётся SQLite.
+// Живая подгрузка расписания, событий и карточек из Supabase
+// Активна на статической сборке (GitHub Pages: html[data-static="1"]).
+// Включает таймауты AbortController, быстрый кэш sessionStorage (SWR)
+// и сохранение активного фильтра при обновлении DOM.
 // ============================================================
 (function () {
   'use strict';
@@ -10,6 +10,8 @@
 
   var SUPABASE_URL = 'https://zvoenupgvmtulfkgwzyf.supabase.co';
   var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2b2VudXBndm10dWxma2d3enlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODgwNDQsImV4cCI6MjExMDY2NDA0NH0.rGtJNX9Wgucf4ugnTQVyUUBbXNh3_VvhuIlUWYP_FSs';
+  var CACHE_PREFIX = 'husky-cloud-cache:';
+  var CACHE_TTL_MS = 60000;
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -19,11 +21,10 @@
       .replace(/"/g, '&quot;');
   }
 
-  // Нормализует устаревшие пометки «уточняется» в прочерк
   function cleanNote(val) {
     var s = String(val == null ? '' : val).trim();
     if (!s) return '—';
-    if (/^\[?уточн/i.test(s) || /уточняется$/i.test(s) && s.indexOf(',') === -1 && s.indexOf('—') === -1) {
+    if (/^\[?уточн/i.test(s) || (/уточняется$/i.test(s) && s.indexOf(',') === -1 && s.indexOf('—') === -1)) {
       return '—';
     }
     s = s.replace(/\s*[—–-]\s*уточняется$/i, '').replace(/,?\s*(формат|время|расписание)?\s*уточняется$/i, '').trim();
@@ -51,41 +52,73 @@
     return 'https://yandex.ru/maps/56/chelyabinsk/?mode=search&text=' + encodeURIComponent(q) + '&z=17';
   }
 
-  function getJson(tableAndQuery) {
-    return fetch(SUPABASE_URL + '/rest/v1/' + tableAndQuery, {
+  function readCache(key) {
+    try {
+      var raw = sessionStorage.getItem(CACHE_PREFIX + key);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return parsed && parsed.data ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  function writeCache(key, data) {
+    try {
+      sessionStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ ts: Date.now(), data: data }));
+    } catch (e) {}
+  }
+
+  function fetchWithCache(tableAndQuery, applyFn) {
+    var cached = readCache(tableAndQuery);
+    if (cached) {
+      applyFn(cached.data);
+      if (Date.now() - cached.ts < CACHE_TTL_MS) return;
+    }
+
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 7000) : null;
+
+    fetch(SUPABASE_URL + '/rest/v1/' + tableAndQuery, {
+      signal: ctrl ? ctrl.signal : undefined,
       headers: {
         'apikey': ANON_KEY,
         'Authorization': 'Bearer ' + ANON_KEY
       }
     }).then(function (r) {
+      if (timer) clearTimeout(timer);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
+    }).then(function (rows) {
+      writeCache(tableAndQuery, rows);
+      applyFn(rows);
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
     });
   }
 
   // 1) Еженедельное расписание тренировок на /schedule/
   var trainingsBody = document.getElementById('trainingsBody');
   if (trainingsBody) {
-    getJson('trainings?select=*&order=sort.asc,id.asc').then(function (rows) {
+    fetchWithCache('trainings?select=*&order=sort.asc,id.asc', function (rows) {
       if (!Array.isArray(rows) || !rows.length) return;
       trainingsBody.innerHTML = rows.map(function (t) {
         var noteVal = cleanNote(t.note);
         var mapUrl = resolveMapUrl(t.place);
         return '<tr data-status="' + esc(t.discipline) + '">' +
-          '<td><b class="schedule-day">' + esc(t.day_of_week) + '</b></td>' +
-          '<td class="schedule-time">' + svgUse('clock') + ' ' + esc(t.time_slot) + '</td>' +
-          '<td><span class="badge">' + esc(t.discipline) + '</span></td>' +
-          '<td><span class="schedule-place">' +
+          '<td data-label="День"><b class="schedule-day">' + esc(t.day_of_week) + '</b></td>' +
+          '<td data-label="Время" class="schedule-time">' + svgUse('clock') + ' ' + esc(t.time_slot) + '</td>' +
+          '<td data-label="Секция"><span class="badge">' + esc(t.discipline) + '</span></td>' +
+          '<td data-label="Площадка"><span class="schedule-place">' +
             '<a class="schedule-pin-link" href="' + esc(mapUrl) + '" target="_blank" rel="noopener" title="Открыть на Яндекс Картах: ' + esc(t.place) + '" aria-label="Открыть на Яндекс Картах: ' + esc(t.place) + '">' + svgUse('pin', 'svg-icon') + '</a>' +
             '<span>' + esc(t.place) + '</span>' +
           '</span></td>' +
-          '<td>' + esc(t.coach || '—') + '</td>' +
-          '<td><span class="schedule-note">' + esc(noteVal) + '</span></td>' +
+          '<td data-label="Группа">' + esc(t.coach || '—') + '</td>' +
+          '<td data-label="Примечание"><span class="schedule-note">' + esc(noteVal) + '</span></td>' +
           '</tr>';
       }).join('');
 
       var filterBar = document.getElementById('trainingFilters');
       if (filterBar) {
+        var currentFilter = filterBar.getAttribute('data-active-filter') || 'all';
         var seen = {};
         var discs = [];
         rows.forEach(function (r) {
@@ -95,26 +128,31 @@
           }
         });
         discs.sort();
-        filterBar.innerHTML = '<button class="chip chip--active" type="button" data-filter="all">Все секции</button>' +
+        if (currentFilter !== 'all' && !seen[currentFilter]) currentFilter = 'all';
+
+        filterBar.innerHTML =
+          '<button class="chip' + (currentFilter === 'all' ? ' chip--active' : '') + '" type="button" data-filter="all" aria-pressed="' + (currentFilter === 'all') + '">Все секции</button>' +
           discs.map(function (d) {
-            return '<button class="chip" type="button" data-filter="' + esc(d) + '">' + esc(d) + '</button>';
+            var on = currentFilter === d;
+            return '<button class="chip' + (on ? ' chip--active' : '') + '" type="button" data-filter="' + esc(d) + '" aria-pressed="' + on + '">' + esc(d) + '</button>';
           }).join('');
       }
-    }).catch(function () {});
+      if (typeof window.huskyReapplyFilters === 'function') window.huskyReapplyFilters();
+    });
   }
 
   // 2) Турниры и события сезона на /schedule/
   var eventsList = document.getElementById('eventsList');
   if (eventsList) {
-    getJson('events?select=*&order=sort.asc,id.asc').then(function (rows) {
+    fetchWithCache('events?select=*&order=sort.asc,id.asc', function (rows) {
       if (!Array.isArray(rows) || !rows.length) return;
-      rows.sort(function (a, b) {
+      var sorted = rows.slice().sort(function (a, b) {
         var aNull = a.event_date ? 0 : 1;
         var bNull = b.event_date ? 0 : 1;
         if (aNull !== bNull) return aNull - bNull;
         return (a.sort || 0) - (b.sort || 0);
       });
-      eventsList.innerHTML = rows.map(function (e) {
+      eventsList.innerHTML = sorted.map(function (e) {
         var dayHtml = '—';
         if (e.event_date) {
           var parts = String(e.event_date).split('.');
@@ -136,13 +174,14 @@
           '</div>' + badge +
           '</li>';
       }).join('');
-    }).catch(function () {});
+      if (typeof window.huskyReapplyFilters === 'function') window.huskyReapplyFilters();
+    });
   }
 
   // 3) Краткие пометки расписания на странице /sport/
   var sportCards = document.getElementById('sportCards');
   if (sportCards) {
-    getJson('disciplines?select=slug,schedule_note,badge&order=sort.asc').then(function (rows) {
+    fetchWithCache('disciplines?select=slug,schedule_note,badge&order=sort.asc', function (rows) {
       if (!Array.isArray(rows)) return;
       rows.forEach(function (d) {
         var card = sportCards.querySelector('[data-discipline-slug="' + d.slug + '"]');
@@ -152,13 +191,15 @@
         var badgeEl = card.querySelector('.badge');
         if (badgeEl && d.badge) badgeEl.textContent = d.badge;
       });
-    }).catch(function () {});
+    });
   }
 
   // 4) Фотографии руководителей на странице /about/
   var leadersGrid = document.getElementById('leadersGrid');
   if (leadersGrid) {
-    getJson('leaders?select=*&order=sort.asc,id.asc').then(function (rows) {
+    var iconLink = document.querySelector('link[rel="icon"]');
+    var staticPrefix = iconLink ? iconLink.getAttribute('href').replace(/assets\/favicon\.svg.*$/, '') : '/ssc-husky/static/';
+    fetchWithCache('leaders?select=*&order=sort.asc,id.asc', function (rows) {
       if (!Array.isArray(rows) || !rows.length) return;
       rows.forEach(function (l) {
         if (!l.photo) return;
@@ -167,11 +208,11 @@
         var media = card.querySelector('.leader-card__media');
         var src = /^https?:\/\//.test(l.photo) || l.photo.charAt(0) === '/'
           ? l.photo
-          : '/ssc-husky/static/assets/leaders/' + l.photo;
+          : staticPrefix + 'assets/leaders/' + l.photo;
         if (media) {
-          media.innerHTML = '<img class="leader-card__photo" src="' + esc(src) + '" alt="Фотография: ' + esc(l.name) + '" width="280" height="320" loading="lazy">';
+          media.innerHTML = '<img class="leader-card__photo" src="' + esc(src) + '" alt="Фотография: ' + esc(l.name) + '" width="240" height="288" loading="lazy" decoding="async">';
         }
       });
-    }).catch(function () {});
+    });
   }
 })();

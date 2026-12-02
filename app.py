@@ -9,6 +9,7 @@ def create_app():
         SECRET_KEY="haski-dev-key-2026",
         TITLE_SUFFIX="ССК «Хаски»",
         TEMPLATES_AUTO_RELOAD=True,
+        SEND_FILE_MAX_AGE_DEFAULT=604800,
         MAX_CONTENT_LENGTH=8 * 1024 * 1024,  # до 8 МБ для загрузки фото руководителей
     )
 

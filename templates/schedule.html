@@ -38,10 +38,10 @@
         <tbody id="trainingsBody">
           {% for t in trainings %}
           <tr data-status="{{ t.discipline }}">
-            <td><b class="schedule-day">{{ t.day_of_week }}</b></td>
-            <td class="schedule-time">{{ icon('clock', 'svg-icon svg-inline') }} {{ t.time_slot }}</td>
-            <td><span class="badge">{{ t.discipline }}</span></td>
-            <td>
+            <td data-label="День"><b class="schedule-day">{{ t.day_of_week }}</b></td>
+            <td data-label="Время" class="schedule-time">{{ icon('clock', 'svg-icon svg-inline') }} {{ t.time_slot }}</td>
+            <td data-label="Секция"><span class="badge">{{ t.discipline }}</span></td>
+            <td data-label="Площадка">
               <span class="schedule-place">
                 <a class="schedule-pin-link" href="{{ t.map_url }}" target="_blank" rel="noopener"
                    title="Открыть на Яндекс Картах: {{ t.place }}"
@@ -51,8 +51,8 @@
                 <span>{{ t.place }}</span>
               </span>
             </td>
-            <td>{{ t.coach or '—' }}</td>
-            <td><span class="schedule-note">{{ t.note or '—' }}</span></td>
+            <td data-label="Группа">{{ t.coach or '—' }}</td>
+            <td data-label="Примечание"><span class="schedule-note">{{ t.note or '—' }}</span></td>
           </tr>
           {% else %}
           <tr>
@@ -108,12 +108,12 @@
 
     <p style="margin-top: var(--sp-24); display: flex; flex-wrap: wrap; gap: var(--sp-12)">
       <a class="btn btn--primary" href="{{ url_for('forms.join') }}">Записаться на пробное занятие</a>
-      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" rel="noopener">Мы в ВКонтакте <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" target="_blank" rel="noopener">Мы в ВКонтакте <span class="arrow" aria-hidden="true">→</span></a>
     </p>
   </div>
 </section>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=4) }}"></script>
+<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=8) }}" defer></script>
 {% endblock %}
