@@ -45,28 +45,28 @@
   --glow-hero: radial-gradient(ellipse at 75% 20%, rgba(35,194,222,.16), transparent 55%);
 
   /* ---- Типографика ---- */
-  --font-display: 'Unbounded', 'Arial Black', sans-serif;
+  --font-display: 'Unbounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --fs-h1: clamp(32px, 5vw, 56px);
-  --fs-h2: clamp(26px, 3.5vw, 40px);
-  --fs-h3: clamp(20px, 2.2vw, 24px);
-  --fs-lead: clamp(17px, 1.6vw, 20px);
+  --fs-h1: clamp(28px, 4.8vw, 52px);
+  --fs-h2: clamp(23px, 3.4vw, 38px);
+  --fs-h3: clamp(18px, 2.2vw, 24px);
+  --fs-lead: clamp(16px, 1.5vw, 19px);
   --fs-body: 16px;
   --fs-small: 13px;
   --fs-overline: 12px;
-  --fs-stat: clamp(40px, 5vw, 72px);
-  --lh-tight: 1.1;
+  --fs-stat: clamp(32px, 5vw, 64px);
+  --lh-tight: 1.12;
   --lh-heading: 1.2;
-  --lh-body: 1.65;
+  --lh-body: 1.6;
 
   /* ---- Отступы (кратно 4) ---- */
   --sp-4: 4px;  --sp-8: 8px;  --sp-12: 12px; --sp-16: 16px; --sp-20: 20px;
   --sp-24: 24px; --sp-32: 32px; --sp-40: 40px; --sp-48: 48px; --sp-64: 64px;
-  --sp-80: 80px; --sp-112: 112px;
+  --sp-80: 80px; --sp-96: 96px; --sp-112: 112px;
 
   /* ---- Сетка ---- */
   --container: 1240px;
-  --gutter: 24px;
+  --gutter: clamp(16px, 4vw, 24px);
 
   /* ---- Формы/радиусы ---- */
   --radius-card: 16px;

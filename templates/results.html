@@ -7,7 +7,6 @@
     <div class="section__head">
       <p class="overline">Раздел · Результаты</p>
       <h1 id="res-title">Результаты и медали</h1>
-      <p class="section__lead">Результаты турниров и спартакиады по протоколам клуба.</p>
     </div>
 
     <!-- Счётчики клуба -->
@@ -29,7 +28,6 @@
         </tbody>
       </table>
     </div>
-    <p class="section__lead" style="margin-top: var(--sp-8)">Данные заполняются из протоколов клуба. Следующий этап — <a href="{{ url_for('pages.schedule') }}">в календаре</a>.</p>
     {% else %}
     <p class="section__lead">Таблицы ещё наполняются — следи за <a href="{{ url_for('pages.news') }}">новостями</a>.</p>
     {% endif %}

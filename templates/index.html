@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% block body_class %}js{% endblock %}
-{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home-cards.css', v=6) }}">{% endblock %}
+{% block css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home-cards.css', v=11) }}">{% endblock %}
 
 {% block content %}
 <!-- ============ ПРОЛЁТ КАРТОЧЕК ============ -->
@@ -21,13 +21,13 @@
         <p class="fcard__lead">«Хаски» — спортивный клуб Южно-Уральского технологического университета. Один клуб — вся спартакиада вуза и сборные Южного Урала.</p>
         <div class="fcard__body">
           <ul class="fcard__facts">
-            <li class="fcard__fact"><b>2012</b> год основания клуба</li>
-            <li class="fcard__fact"><b>{{ stats | selectattr('key','equalto','disciplines') | map(attribute='value') | first }}</b> спортивных дисциплин</li>
-            <li class="fcard__fact"><b>Челябинск</b> Комсомольский пр., 113а</li>
+            <li class="fcard__fact"><b>2012</b> <span>год основания клуба</span></li>
+            <li class="fcard__fact"><b>{{ stats | selectattr('key','equalto','disciplines') | map(attribute='value') | first | default(6, true) }}</b> <span>спортивных дисциплин</span></li>
+            <li class="fcard__fact"><b>Челябинск</b> <span>Комсомольский пр., 113а</span></li>
           </ul>
         </div>
         <footer class="fcard__foot">
-          <span class="btn btn--primary" aria-hidden="true">Открыть раздел «О клубе» <span class="arrow">→</span></span>
+          <span class="btn btn--primary fcard__cta" aria-hidden="true">Открыть раздел «О клубе» <span class="arrow">→</span></span>
           <span class="fcard__foot-hint">миссия · история · руководство</span>
         </footer>
       </a>
@@ -49,7 +49,7 @@
           </div>
         </div>
         <footer class="fcard__foot">
-          <span class="btn btn--primary" aria-hidden="true">Все направления <span class="arrow">→</span></span>
+          <span class="btn btn--primary fcard__cta" aria-hidden="true">Все направления <span class="arrow">→</span></span>
           <span class="fcard__foot-hint">расписание и запись — внутри</span>
         </footer>
       </a>
@@ -69,12 +69,12 @@
         <div class="fcard__body">
           <ul class="fcard__facts">
             {% for e in events %}
-            <li class="fcard__fact"><b>{{ e.event_date or 'дата?' }}</b> {{ e.title }}{% if e.result %} — {{ e.result }}{% endif %}</li>
+            <li class="fcard__fact"><b>{{ e.event_date or '—' }}</b> <span>{{ e.title }}{% if e.result %} — {{ e.result }}{% endif %}</span></li>
             {% endfor %}
           </ul>
         </div>
         <footer class="fcard__foot">
-          <span class="btn btn--primary" aria-hidden="true">Весь календарь <span class="arrow">→</span></span>
+          <span class="btn btn--primary fcard__cta" aria-hidden="true">Весь календарь <span class="arrow">→</span></span>
           <span class="fcard__foot-hint">расписание секций и фильтры</span>
         </footer>
       </a>
@@ -96,13 +96,13 @@
         <div class="fcard__body">
           <ul class="fcard__facts">
             {% for m in medals %}
-            <li class="fcard__fact"><b>{{ m.place }}</b> {{ m.group_name }} — {{ m.competition.split(',')[-1] | trim }}</li>
+            <li class="fcard__fact"><b>{{ m.place }}</b> <span>{{ m.group_name }} — {{ m.competition.split(',')[-1] | trim }}</span></li>
             {% endfor %}
-            <li class="fcard__fact"><b>{{ stats | selectattr('key','equalto','photos') | map(attribute='value') | first }}+</b> фото в архиве клуба</li>
+            <li class="fcard__fact"><b>{{ stats | selectattr('key','equalto','photos') | map(attribute='value') | first | default(430, true) }}+</b> <span>фото в архиве клуба</span></li>
           </ul>
         </div>
         <footer class="fcard__foot">
-          <span class="btn btn--primary" aria-hidden="true">Таблицы и медали <span class="arrow">→</span></span>
+          <span class="btn btn--primary fcard__cta" aria-hidden="true">Таблицы и медали <span class="arrow">→</span></span>
           <span class="fcard__foot-hint">Хаски в цифрах — внутри</span>
         </footer>
       </a>
@@ -134,7 +134,7 @@
           </div>
         </div>
         <footer class="fcard__foot">
-          <span class="btn fcard__open" aria-hidden="true">Открыть форму записи <span class="arrow">→</span></span>
+          <span class="btn fcard__open fcard__cta" aria-hidden="true">Открыть форму записи <span class="arrow">→</span></span>
           <span class="fcard__foot-hint">ответим в течение 1–2 рабочих дней</span>
         </footer>
       </a>
@@ -154,12 +154,12 @@
         <div class="fcard__body">
           <ul class="fcard__facts">
             {% for n in news_list %}
-            <li class="fcard__fact"><b>{{ n.date[:5] }}</b> {{ n.title }}</li>
+            <li class="fcard__fact"><b>{{ (n.date or '')[:5] }}</b> <span>{{ n.title }}</span></li>
             {% endfor %}
           </ul>
         </div>
         <footer class="fcard__foot">
-          <span class="btn btn--primary" aria-hidden="true">Лента и трансляции <span class="arrow">→</span></span>
+          <span class="btn btn--primary fcard__cta" aria-hidden="true">Лента и трансляции <span class="arrow">→</span></span>
           <span class="fcard__foot-hint">vk.ru/ssc_husky_official</span>
         </footer>
       </a>
@@ -177,7 +177,7 @@
 </section>
 
 <!-- ============ ВСЕ РАЗДЕЛЫ (спокойный список) ============ -->
-<section class="section reveal" id="sections" aria-labelledby="all-title">
+<section class="section reveal home-sections" id="sections" aria-labelledby="all-title">
   <div class="container">
     <div class="section__head">
       <h2 id="all-title">Все разделы сайта</h2>

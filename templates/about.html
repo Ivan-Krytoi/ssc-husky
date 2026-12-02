@@ -14,8 +14,8 @@
       «Хаски — это не просто команда, а настоящая семья. Здесь каждый подставит плечо на пути к победе!»
       <footer>цитата сообщества ССК «Хаски», ВКонтакте</footer>
     </blockquote>
-    <figure style="margin-top: var(--sp-24)">
-      <img src="{{ url_for('static', filename='assets/Баннер_обложка_ВК.jpg') }}" width="911" height="364" alt="Обложка сообщества ССК «Хаски»: спортивные мячи и слоган «Не жди момента. Действуй!»">
+    <figure class="about-cover">
+      <img src="{{ url_for('static', filename='assets/Баннер_обложка_ВК.jpg') }}" width="1280" height="511" fetchpriority="high" decoding="async" alt="Обложка сообщества ССК «Хаски»: спортивные мячи и слоган «Не жди момента. Действуй!»">
     </figure>
   </div>
 </section>
@@ -75,7 +75,7 @@
     <div class="section__head"><h2 id="medal-title">Наши медали</h2></div>
     <div class="table-wrap">
       <table class="table">
-        <caption>Актуальные медальные строки из БД сайта</caption>
+        <caption>Медальные результаты клуба</caption>
         <thead><tr><th scope="col">Место</th><th scope="col">Группа</th><th scope="col">Турнир</th></tr></thead>
         <tbody>
           {% for m in medals %}

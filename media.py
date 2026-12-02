@@ -18,6 +18,8 @@ def _directory(collection):
 def image_url(collection, filename):
     if UPLOAD_NAME.fullmatch(filename):
         return url_for("pages.uploaded_image", collection=collection, filename=filename)
+    if collection == "news" and filename.startswith(("https://", "http://")):
+        return filename
     return url_for("static", filename=f"{ASSET_FOLDERS[collection]}/{filename}")
 
 
@@ -30,7 +32,8 @@ def send_uploaded_image(collection, filename):
 def store_image(collection, upload):
     try:
         with Image.open(upload.stream, formats=tuple(IMAGE_FORMATS)) as image:
-            if image.width * image.height > 24_000_000:
+            width, height = image.size
+            if width * height > 24_000_000:
                 raise ValueError("Разрешение фото должно быть не больше 24 мегапикселей.")
             extension = IMAGE_FORMATS[image.format]
             image.verify()
@@ -46,7 +49,7 @@ def store_image(collection, upload):
     except OSError:
         remove_image(collection, filename)
         raise
-    return filename
+    return filename, width, height
 
 
 def remove_image(collection, filename):

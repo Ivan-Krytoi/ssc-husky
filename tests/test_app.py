@@ -131,7 +131,10 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(admin.post("/admin/trainings/add/", data=slot).status_code, 302)
 
         visitor = self.app.test_client()
-        self.assertIn(b"Fixture Sports Hall", visitor.get("/schedule/").data)
+        schedule = visitor.get("/schedule/").data
+        self.assertIn(b"Fixture Sports Hall", schedule)
+        self.assertIn(b"https://yandex.ru/maps/", schedule)
+        self.assertIn(b"Fixture%20Sports%20Hall", schedule)
         with self.app.app_context():
             slot_id = get_db().execute("SELECT id FROM trainings WHERE place = ?", (slot["place"],)).fetchone()[0]
         slot["place"] = "Updated Sports Hall"
@@ -180,8 +183,11 @@ class SiteTests(unittest.TestCase):
         fields = {"title": "Fixture photo", "cat": "darts", "featured": "1"}
         self.content_post(admin, "/admin/album/add/", **fields, image=self.photo("red"))
         row = self.record("album", "title", fields["title"])
+        self.assertEqual((row["width"], row["height"]), (4, 4))
         first_url = f"/media/album/{row['file']}"
-        self.assertIn(first_url.encode(), visitor.get("/album/").data)
+        album = visitor.get("/album/").data
+        self.assertIn(first_url.encode(), album)
+        self.assertIn(b'width="4" height="4"', album)
         with visitor.get(first_url) as image:
             self.assertEqual(image.mimetype, "image/png")
             self.assertEqual(image.data, self.photo("red")[0].read())
@@ -232,6 +238,7 @@ class SiteTests(unittest.TestCase):
         db = sqlite3.connect(path)
         with db:
             db.executescript(schema)
+            db.execute("ALTER TABLE news DROP COLUMN vk_url")
             db.execute(
                 "INSERT INTO applications (name, group_name, discipline, contact) VALUES (?, ?, ?, ?)",
                 ("Старая заявка", "М-103", "Дартс", "old@example.test"),
@@ -253,4 +260,37 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT place FROM trainings WHERE id = 1").fetchone()[0], "Existing schedule")
             self.assertEqual(tuple(db.execute("SELECT title, vk_url FROM news WHERE id = 1").fetchone()), ("Existing news", ""))
             self.assertEqual(db.execute("SELECT count(*) FROM album").fetchone()[0], 26)
+            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "wal")
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def test_existing_main_vk_post_is_visible_after_upgrade(self):
+        path = self.data_dir / "data" / "haski.db"
+        path.parent.mkdir()
+        schema = Path(self.app.root_path, "schema.sql").read_text(encoding="utf-8")
+        db = sqlite3.connect(path)
+        with db:
+            db.executescript(schema.replace("vk_url", "post_url"))
+        db.close()
+        news = self.app.test_client().get("/news/")
+        self.assertEqual(news.status_code, 200)
+        self.assertIn(b"https://vk.ru/wall-227779289_138", news.data)
+        self.assertIn(b"/static/assets/news/news_138.jpg", news.data)
+
+    def test_album_dimension_upgrade_preserves_existing_album_edits(self):
+        path = self.data_dir / "data" / "haski.db"
+        path.parent.mkdir()
+        root = Path(self.app.root_path)
+        db = sqlite3.connect(path)
+        with db:
+            db.executescript((root / "schema.sql").read_text(encoding="utf-8"))
+            db.executescript((root / "migrations/002_content.sql").read_text(encoding="utf-8"))
+            db.execute("UPDATE album SET title = 'Custom cover' WHERE id = 1")
+            db.execute("DELETE FROM album WHERE id = 2")
+            db.execute("PRAGMA user_version = 2")
+        db.close()
+
+        cover = self.record("album", "id", 1)
+        self.assertEqual(cover["title"], "Custom cover")
+        with Image.open(root / "static" / "assets" / "album" / cover["file"]) as original:
+            self.assertEqual((cover["width"], cover["height"]), original.size)
+        self.assertIsNone(self.record("album", "id", 2))

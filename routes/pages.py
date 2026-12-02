@@ -5,6 +5,7 @@
 # ============================================================
 import os
 from pathlib import Path
+from urllib.parse import quote
 
 from flask import Blueprint, abort, current_app, render_template, send_from_directory, session, url_for
 
@@ -102,9 +103,37 @@ def sport():
     return render_template("sport.html", disciplines=disciplines)
 
 
+YANDEX_HOUSE_113A = (
+    "https://yandex.ru/maps/56/chelyabinsk/house/komsomolskiy_prospekt_113a/"
+    "YkgYdA9lSkAOQFtvfX15dXlgZQ==/?ll=61.285359%2C55.184531&z=17"
+)
+YANDEX_HOUSE_92 = (
+    "https://yandex.ru/maps/56/chelyabinsk/?mode=search&text="
+    + quote("Челябинск, Комсомольский проспект, 92")
+    + "&ll=61.294855%2C55.192805&z=17"
+)
+
+
+def _resolve_map_url(place: str) -> str:
+    """Формирует прямую ссылку на карточку выбранного здания в Яндекс Картах."""
+    raw = (place or "").strip()
+    low = raw.lower()
+    if not raw or raw == "—" or "юуту" in low or "113" in low:
+        return YANDEX_HOUSE_113A
+    if "лыжн" in low or "стадион" in low:
+        return YANDEX_HOUSE_92
+    query = raw if "челябинск" in low else f"Челябинск, {raw}"
+    return f"https://yandex.ru/maps/56/chelyabinsk/?mode=search&text={quote(query)}&z=17"
+
+
 @bp.route("/schedule/")
 def schedule():
-    trainings = _q("SELECT * FROM trainings ORDER BY sort, id")
+    training_rows = _q("SELECT * FROM trainings ORDER BY sort, id")
+    trainings = []
+    for r in training_rows:
+        item = dict(r)
+        item["map_url"] = _resolve_map_url(r["place"])
+        trainings.append(item)
     events = _q("SELECT * FROM events ORDER BY event_date IS NULL, sort, id")
     disciplines = sorted({t["discipline"] for t in trainings if t["discipline"]})
     is_editor = bool(session.get("admin_id"))

@@ -10,14 +10,16 @@
       <div class="section__head" style="margin-bottom: 0">
         <p class="overline">Раздел · Календарь и расписание</p>
         <h1 id="trainings-title">Расписание тренировок клуба</h1>
-        <p class="section__lead">Еженедельная сетка занятий секций и сборных ССК «Хаски». Актуальные слоты поддерживаются администратором и тренерами клуба.</p>
       </div>
+      {% if config.STATIC_EXPORT or is_editor %}
       <div class="schedule-top__actions">
-        <a class="btn btn--secondary" href="{% if config.STATIC_EXPORT %}{{ config.PUBLIC_URL }}{{ url_for('pages.schedule') }}{% else %}{{ url_for('admin.dashboard') }}{% endif %}" id="editScheduleLink">
-          {{ icon('form', 'svg-icon svg-inline') }}
-          <span>{% if config.STATIC_EXPORT %}Актуальное расписание{% elif is_editor %}Редактировать расписание{% else %}Вход для редакторов{% endif %}</span>
-        </a>
+        {% if config.STATIC_EXPORT %}
+        <a class="btn btn--secondary" href="{{ config.PUBLIC_URL }}{{ url_for('pages.schedule') }}">Актуальное расписание</a>
+        {% else %}
+        <a class="btn btn--secondary" href="{{ url_for('admin.dashboard') }}">Редактировать расписание</a>
+        {% endif %}
       </div>
+      {% endif %}
     </div>
 
     {% if training_disciplines %}
@@ -45,18 +47,21 @@
         <tbody id="trainingsBody">
           {% for t in trainings %}
           <tr data-status="{{ t.discipline }}">
-            <td><b class="schedule-day">{{ t.day_of_week }}</b></td>
-            <td class="schedule-time">{{ icon('clock', 'svg-icon svg-inline') }} {{ t.time_slot }}</td>
-            <td><span class="badge">{{ t.discipline }}</span></td>
-            <td>{{ icon('pin', 'svg-icon svg-inline') }} {{ t.place }}</td>
-            <td>{{ t.coach or '—' }}</td>
-            <td>
-              {% if t.note %}
-                <span class="schedule-note">{{ t.note }}</span>
-              {% else %}
-                <span class="badge badge--win">по расписанию</span>
-              {% endif %}
+            <td data-label="День"><b class="schedule-day">{{ t.day_of_week }}</b></td>
+            <td data-label="Время" class="schedule-time">{{ icon('clock', 'svg-icon svg-inline') }} {{ t.time_slot }}</td>
+            <td data-label="Секция"><span class="badge">{{ t.discipline }}</span></td>
+            <td data-label="Площадка">
+              <span class="schedule-place">
+                <a class="schedule-pin-link" href="{{ t.map_url }}" target="_blank" rel="noopener"
+                   title="Открыть на Яндекс Картах: {{ t.place }}"
+                   aria-label="Открыть на Яндекс Картах: {{ t.place }}">
+                  {{ icon('pin', 'svg-icon') }}
+                </a>
+                <span>{{ t.place }}</span>
+              </span>
             </td>
+            <td data-label="Группа">{{ t.coach or '—' }}</td>
+            <td data-label="Примечание"><span class="schedule-note">{{ t.note or '—' }}</span></td>
           </tr>
           {% else %}
           <tr>
@@ -74,7 +79,6 @@
   <div class="container">
     <div class="section__head">
       <h2 id="cal-title">Турниры и события сезона</h2>
-      <p class="section__lead">Спартакиада вуза, Универсиада и внутренние туры. Даты обновляются по протоколам клуба — у событий без даты стоит пометка «уточняется».</p>
     </div>
 
     <div class="chips" data-filter-group data-filter-target="#eventsList" role="group" aria-label="Фильтр событий по статусу" style="margin-bottom: var(--sp-16)">
@@ -88,8 +92,10 @@
       {% for e in events %}
       <li class="event" data-status="{{ e.status }}">
         <div class="event__day"{% if not e.event_date %} aria-hidden="true"{% endif %}>
-          {{ e.event_date.split('.')[0] if e.event_date else '?' }}
-          <span class="event__month">{{ e.event_date.split('.')[1] if e.event_date else 'уточняется' }}</span>
+          {% if e.event_date %}
+          {{ e.event_date.split('.')[0] }}
+          <span class="event__month">{{ e.event_date.split('.')[1] }}</span>
+          {% else %}—{% endif %}
         </div>
         <div class="event__body">
           <h3 style="font-size: var(--fs-h3); margin-bottom: var(--sp-4)">{{ e.title }}</h3>
@@ -111,7 +117,7 @@
 
     <p style="margin-top: var(--sp-24); display: flex; flex-wrap: wrap; gap: var(--sp-12)">
       <a class="btn btn--primary" href="{{ url_for('forms.join') }}">Записаться на пробное занятие</a>
-      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" rel="noopener">Мы в ВКонтакте <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" target="_blank" rel="noopener">Мы в ВКонтакте <span class="arrow" aria-hidden="true">→</span></a>
     </p>
   </div>
 </section>

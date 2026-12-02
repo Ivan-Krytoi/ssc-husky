@@ -7,22 +7,26 @@
     <div class="section__head">
       <p class="overline">Раздел · Новости и медиа</p>
       <h1 id="news-title">Новости, фото и трансляции</h1>
-      <p class="section__lead">Лента ведётся в сообществе ВКонтакте. Здесь — основные события; полный архив фото (430+) хранится у клуба.</p>
     </div>
 
     {% if news_list %}
     <div class="cards news">
       {% for n in news_list %}
+      {% set post_href = n.vk_url or 'https://vk.ru/ssc_husky_official' %}
       <article class="card news-card">
-        <img class="news-card__img" src="{{ n.image_url }}" width="640" height="256"
-             alt="Фото к новости: {{ n.title }}" loading="lazy">
+        <a class="news-card__media" href="{{ post_href }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+          <img class="news-card__img" src="{{ n.image_url }}" width="840" height="560" decoding="async"
+               alt="Фото к новости: {{ n.title }}" loading="{% if loop.first %}eager{% else %}lazy{% endif %}">
+        </a>
         <div class="news-card__body">
           <header>
             <p class="news-card__date">{{ n.date }} · {{ n.category }}</p>
-            <h2 class="card__title" style="font-size: var(--fs-h3)">{{ n.title }}</h2>
+            <h2 class="card__title" style="font-size: var(--fs-h3)">
+              <a class="news-card__title-link" href="{{ post_href }}" target="_blank" rel="noopener">{{ n.title }}</a>
+            </h2>
           </header>
           <p class="news-card__text">{{ n.body }}</p>
-          <a class="btn btn--secondary" href="{{ n.vk_url or 'https://vk.ru/ssc_husky_official' }}" rel="noopener">Обсудить в ВК <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn--secondary news-card__cta" href="{{ post_href }}" target="_blank" rel="noopener">Обсудить в ВК <span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </article>
       {% endfor %}
@@ -31,9 +35,9 @@
     <p class="section__lead">Новости скоро появятся — заглядывай в <a href="https://vk.ru/ssc_husky_official" rel="noopener">сообщество клуба</a>.</p>
     {% endif %}
 
-    <p style="margin-top: var(--sp-24)">
+    <p style="margin-top: var(--sp-24); display: flex; flex-wrap: wrap; gap: var(--sp-12)">
       <a class="btn btn--primary" href="{{ url_for('pages.album') }}">Смотреть альбом фото <span class="arrow" aria-hidden="true">→</span></a>
-      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" rel="noopener">Смотреть всю ленту в ВК <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost" href="https://vk.ru/ssc_husky_official" target="_blank" rel="noopener">Смотреть всю ленту в ВК <span class="arrow" aria-hidden="true">→</span></a>
     </p>
   </div>
 </section>

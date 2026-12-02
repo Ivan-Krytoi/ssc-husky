@@ -54,6 +54,10 @@ def create_app(config=None):
         response.headers["Referrer-Policy"] = "same-origin"
         if request.blueprint in ("admin", "admin_content") or request.endpoint == "forms.join":
             response.headers["Cache-Control"] = "no-store"
+        elif production and request.endpoint == "static" and response.status_code in (200, 206, 304):
+            response.cache_control.no_cache = None
+            response.cache_control.public = True
+            response.cache_control.max_age = 7 * 24 * 60 * 60
         return response
 
     @app.errorhandler(404)

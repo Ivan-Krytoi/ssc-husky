@@ -8,7 +8,7 @@ from werkzeug.security import generate_password_hash
 
 from security import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, valid_new_password
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def _db_path():
@@ -32,6 +32,8 @@ def _initialize_schema(db):
         # A concurrent worker may have finished setup while we waited for the lock.
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version >= SCHEMA_VERSION:
+            return
         if version < 1:
             columns = {row["name"] for row in db.execute("PRAGMA table_info(applications)")}
             if columns:
@@ -41,9 +43,15 @@ def _initialize_schema(db):
             else:
                 _run_schema(db, "schema.sql")
         if version < 2:
-            db.execute("ALTER TABLE news ADD COLUMN vk_url TEXT NOT NULL DEFAULT ''")
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(news)")}
+            if "post_url" in columns and "vk_url" not in columns:
+                db.execute("ALTER TABLE news RENAME COLUMN post_url TO vk_url")
+            elif "vk_url" not in columns:
+                db.execute("ALTER TABLE news ADD COLUMN vk_url TEXT NOT NULL DEFAULT ''")
             _run_schema(db, "migrations/002_content.sql")
-            db.execute("PRAGMA user_version = 2")
+        if version < 3:
+            _run_schema(db, "migrations/003_album_dimensions.sql")
+        db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def _run_schema(db, filename):
@@ -69,7 +77,8 @@ def close_db(error=None):
 @with_appcontext
 def init_db_command():
     """Создаёт или обновляет SQLite без удаления данных."""
-    get_db()
+    db = get_db()
+    db.execute("PRAGMA journal_mode = WAL").fetchone()
     click.echo(f"База данных готова: {_db_path()}")
 
 

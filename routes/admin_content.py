@@ -36,10 +36,12 @@ def _save(section, item_id, values, upload=None):
     old_image = None
     if upload:
         try:
-            new_image = store_image(section, upload)
+            new_image, width, height = store_image(section, upload)
         except ValueError as error:
             return _error(section, str(error))
         values[image_column] = new_image
+        if section == "album":
+            values.update(width=width, height=height)
 
     try:
         db = get_db()
