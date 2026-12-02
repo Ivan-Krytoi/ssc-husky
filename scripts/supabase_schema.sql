@@ -69,8 +69,10 @@ create table if not exists news (
   title    text not null,
   body     text not null,
   image    text default 'Баннер_обложка_ВК.jpg',
+  post_url text not null default 'https://vk.ru/ssc_husky_official',
   sort     integer not null default 0
 );
+alter table news add column if not exists post_url text not null default 'https://vk.ru/ssc_husky_official';
 
 -- ---------- Руководство клуба ----------
 create table if not exists leaders (
@@ -225,13 +227,17 @@ insert into stats (key, value, label, suffix) values
   ('cross_team',    12, 'человек — команда кросса', '')
 on conflict (key) do nothing;
 
-insert into news (date, category, title, body, image, sort)
+insert into news (date, category, title, body, image, post_url, sort)
 select * from (values
-  ('01.10.2026', 'спорт клуба', 'Студенческий спорт Южного Урала: итоги и новые цели', 'Совещание РССС в УралГУФК: клуб «Хаски» — о перспективах регионального студенческого спорта.', 'Баннер_обложка_ВК.jpg', 1),
-  ('02.10.2026', 'мини-футбол', 'Спартакиада: золото у М-103',   '30 сентября на площадке ЮУТУ прошли соревнования внутренней спартакиады по мини-футболу.', 'Баннер_обложка_ВК.jpg', 2),
-  ('28.09.2026', 'баскетбол',   'ЮУТУ — победители турнира 3×3 Универсиады', 'Наши юноши первые; лучший игрок турнира — Коржов Евгений.', 'Баннер_обложка_ВК.jpg', 3)
-) as seed(date, category, title, body, image, sort)
+  ('01.10.2026', 'спорт клуба', 'Студенческий спорт Южного Урала: итоги и новые цели', 'Совещание РССС в УралГУФК: клуб «Хаски» — о перспективах регионального студенческого спорта.', 'news/news_138.jpg', 'https://vk.ru/wall-227779289_138', 1),
+  ('02.10.2026', 'мини-футбол', 'Спартакиада: золото у М-103',   '30 сентября на площадке ЮУТУ прошли соревнования внутренней спартакиады по мини-футболу.', 'news/news_136.jpg', 'https://vk.ru/wall-227779289_136', 2),
+  ('28.09.2026', 'баскетбол',   'ЮУТУ — победители турнира 3×3 Универсиады', 'Наши юноши первые; лучший игрок турнира — Коржов Евгений.', 'news/news_131.jpg', 'https://vk.ru/wall-227779289_131', 3)
+) as seed(date, category, title, body, image, post_url, sort)
 where not exists (select 1 from news limit 1);
+
+update news set image = 'news/news_138.jpg', post_url = 'https://vk.ru/wall-227779289_138' where sort = 1;
+update news set image = 'news/news_136.jpg', post_url = 'https://vk.ru/wall-227779289_136' where sort = 2;
+update news set image = 'news/news_131.jpg', post_url = 'https://vk.ru/wall-227779289_131' where sort = 3;
 
 insert into leaders (slug, name, role, initials, photo, sort) values
   ('vasiliev',    'Сергей Александрович Васильев', 'Руководитель студенческого спортивного клуба «Хаски»', 'СВ', '', 1),
