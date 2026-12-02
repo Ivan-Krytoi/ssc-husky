@@ -75,7 +75,7 @@
         <div class="fcard__body">
           <ul class="fcard__facts">
             {% for e in events %}
-            <li class="fcard__fact"><b>{{ e.event_date or 'дата?' }}</b> {{ e.title }}{% if e.result %} — {{ e.result }}{% endif %}</li>
+            <li class="fcard__fact"><b>{{ e.event_date or '—' }}</b> {{ e.title }}{% if e.result %} — {{ e.result }}{% endif %}</li>
             {% endfor %}
           </ul>
         </div>

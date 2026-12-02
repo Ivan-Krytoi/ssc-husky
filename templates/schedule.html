@@ -11,12 +11,6 @@
         <p class="overline">Раздел · Календарь и расписание</p>
         <h1 id="trainings-title">Расписание тренировок клуба</h1>
       </div>
-      <div class="schedule-top__actions">
-        <a class="btn btn--secondary" href="{{ url_for('admin.dashboard') }}" id="editScheduleLink">
-          {{ icon('form', 'svg-icon svg-inline') }}
-          <span>{% if is_editor %}Редактировать расписание{% else %}Вход для редакторов{% endif %}</span>
-        </a>
-      </div>
     </div>
 
     {% if training_disciplines %}
@@ -49,13 +43,7 @@
             <td><span class="badge">{{ t.discipline }}</span></td>
             <td>{{ icon('pin', 'svg-icon svg-inline') }} {{ t.place }}</td>
             <td>{{ t.coach or '—' }}</td>
-            <td>
-              {% if t.note %}
-                <span class="schedule-note">{{ t.note }}</span>
-              {% else %}
-                <span class="badge badge--win">по расписанию</span>
-              {% endif %}
-            </td>
+            <td><span class="schedule-note">{{ t.note or '—' }}</span></td>
           </tr>
           {% else %}
           <tr>
@@ -86,8 +74,10 @@
       {% for e in events %}
       <li class="event" data-status="{{ e.status }}">
         <div class="event__day"{% if not e.event_date %} aria-hidden="true"{% endif %}>
-          {{ e.event_date.split('.')[0] if e.event_date else '?' }}
-          <span class="event__month">{{ e.event_date.split('.')[1] if e.event_date else 'уточняется' }}</span>
+          {% if e.event_date %}
+          {{ e.event_date.split('.')[0] }}
+          <span class="event__month">{{ e.event_date.split('.')[1] }}</span>
+          {% else %}—{% endif %}
         </div>
         <div class="event__body">
           <h3 style="font-size: var(--fs-h3); margin-bottom: var(--sp-4)">{{ e.title }}</h3>
@@ -116,5 +106,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=1) }}"></script>
+<script src="{{ url_for('static', filename='js/cloud-schedule.js', v=2) }}"></script>
 {% endblock %}
