@@ -19,6 +19,18 @@
       .replace(/"/g, '&quot;');
   }
 
+  // Нормализует устаревшие пометки «уточняется» в прочерк
+  function cleanNote(val) {
+    var s = String(val == null ? '' : val).trim();
+    if (!s) return '—';
+    if (/^\[?уточн/i.test(s) || /уточняется$/i.test(s) && s.indexOf(',') === -1 && s.indexOf('—') === -1) {
+      return '—';
+    }
+    s = s.replace(/\s*[—–-]\s*уточняется$/i, '').replace(/,?\s*(формат|время|расписание)?\s*уточняется$/i, '').trim();
+    if (s === 'по расписанию клуба' || s === 'по расписанию') return '—';
+    return s || '—';
+  }
+
   function svgUse(id, cls) {
     return '<svg class="' + (cls || 'svg-icon svg-inline') + '" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-' + id + '"></use></svg>';
   }
@@ -35,35 +47,20 @@
     });
   }
 
-  // Подсветка кнопки «Редактировать расписание», если открыта сессия Supabase Auth
-  try {
-    var editLink = document.getElementById('editScheduleLink');
-    var rawAuth = localStorage.getItem('husky-sb-auth');
-    if (editLink && rawAuth) {
-      var parsed = JSON.parse(rawAuth);
-      if (parsed && parsed.access_token) {
-        var span = editLink.querySelector('span');
-        if (span) span.textContent = 'Редактировать расписание';
-      }
-    }
-  } catch (e) {}
-
   // 1) Еженедельное расписание тренировок на /schedule/
   var trainingsBody = document.getElementById('trainingsBody');
   if (trainingsBody) {
     getJson('trainings?select=*&order=sort.asc,id.asc').then(function (rows) {
       if (!Array.isArray(rows) || !rows.length) return;
       trainingsBody.innerHTML = rows.map(function (t) {
-        var noteCell = t.note
-          ? '<span class="schedule-note">' + esc(t.note) + '</span>'
-          : '<span class="badge badge--win">по расписанию</span>';
+        var noteVal = cleanNote(t.note);
         return '<tr data-status="' + esc(t.discipline) + '">' +
           '<td><b class="schedule-day">' + esc(t.day_of_week) + '</b></td>' +
           '<td class="schedule-time">' + svgUse('clock') + ' ' + esc(t.time_slot) + '</td>' +
           '<td><span class="badge">' + esc(t.discipline) + '</span></td>' +
           '<td>' + svgUse('pin') + ' ' + esc(t.place) + '</td>' +
           '<td>' + esc(t.coach || '—') + '</td>' +
-          '<td>' + noteCell + '</td>' +
+          '<td><span class="schedule-note">' + esc(noteVal) + '</span></td>' +
           '</tr>';
       }).join('');
 
@@ -83,7 +80,7 @@
             return '<button class="chip" type="button" data-filter="' + esc(d) + '">' + esc(d) + '</button>';
           }).join('');
       }
-    }).catch(function () { /* используем статическую разметку при оффлайне */ });
+    }).catch(function () {});
   }
 
   // 2) Турниры и события сезона на /schedule/
@@ -98,20 +95,21 @@
         return (a.sort || 0) - (b.sort || 0);
       });
       eventsList.innerHTML = rows.map(function (e) {
-        var parts = e.event_date ? String(e.event_date).split('.') : [];
-        var day = parts[0] || '?';
-        var month = parts[1] || 'уточняется';
+        var dayHtml = '—';
+        if (e.event_date) {
+          var parts = String(e.event_date).split('.');
+          dayHtml = esc(parts[0] || '—') + '<span class="event__month">' + esc(parts[1] || '') + '</span>';
+        }
         var badge = e.status === 'done'
           ? '<span class="badge badge--win">состоялось</span>'
           : (e.status === 'soon'
             ? '<span class="badge badge--live">скоро</span>'
             : '<span class="badge badge--warn">дата уточняется</span>');
-        var meta = esc(e.discipline) + (e.place ? ' · ' + esc(e.place) : '');
+        var placeClean = e.place && e.place !== '[уточнить из расписания]' ? e.place : (e.place ? '—' : '');
+        var meta = esc(e.discipline) + (placeClean ? ' · ' + esc(placeClean) : '');
         var res = e.result ? '<p class="event__meta"><b>' + esc(e.result) + '</b></p>' : '';
         return '<li class="event" data-status="' + esc(e.status) + '">' +
-          '<div class="event__day"' + (!e.event_date ? ' aria-hidden="true"' : '') + '>' +
-            esc(day) + '<span class="event__month">' + esc(month) + '</span>' +
-          '</div>' +
+          '<div class="event__day"' + (!e.event_date ? ' aria-hidden="true"' : '') + '>' + dayHtml + '</div>' +
           '<div class="event__body">' +
             '<h3 style="font-size: var(--fs-h3); margin-bottom: var(--sp-4)">' + esc(e.title) + '</h3>' +
             '<p class="event__meta">' + meta + '</p>' + res +
@@ -130,7 +128,7 @@
         var card = sportCards.querySelector('[data-discipline-slug="' + d.slug + '"]');
         if (!card) return;
         var noteSpan = card.querySelector('[data-schedule-note] span');
-        if (noteSpan && d.schedule_note) noteSpan.textContent = d.schedule_note;
+        if (noteSpan && d.schedule_note) noteSpan.textContent = cleanNote(d.schedule_note);
         var badgeEl = card.querySelector('.badge');
         if (badgeEl && d.badge) badgeEl.textContent = d.badge;
       });
