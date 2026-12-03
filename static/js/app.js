@@ -18,11 +18,60 @@
   var rmQuery = window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : { matches: false };
-  var reduceMotion = rmQuery.matches;
-
   var forceFly = false;
   try { forceFly = new URLSearchParams(location.search).has('flight'); } catch (e) {}
-  var flyOK = !reduceMotion || forceFly;
+
+  function readingEnabled() {
+    return root.dataset.readingMode === 'on';
+  }
+
+  function canFly() {
+    return !readingEnabled() && (!rmQuery.matches || forceFly);
+  }
+
+  function motionDisabled() {
+    return readingEnabled() || rmQuery.matches;
+  }
+
+  var readingBar = document.getElementById('readingBar');
+  if (readingBar) {
+    var readingToggle = document.getElementById('readingToggle');
+    var readingSettings = document.getElementById('readingSettings');
+    var readingSize = document.getElementById('readingSize');
+    var readingContrast = document.getElementById('readingContrast');
+
+    function saveReadingPreference(key, value) {
+      try { localStorage.setItem('husky-reading-' + key, value); } catch (e) {}
+    }
+
+    function renderReadingSettings() {
+      readingToggle.setAttribute('aria-pressed', String(readingEnabled()));
+      readingSettings.hidden = !readingEnabled();
+    }
+
+    readingSize.value = root.dataset.readingSize || '150';
+    readingContrast.value = root.dataset.readingContrast || 'light';
+    renderReadingSettings();
+    readingBar.hidden = false;
+
+    readingToggle.addEventListener('click', function () {
+      if (readingEnabled()) delete root.dataset.readingMode;
+      else root.dataset.readingMode = 'on';
+      saveReadingPreference('mode', readingEnabled() ? '1' : '0');
+      renderReadingSettings();
+      document.dispatchEvent(new Event('husky:reading-mode'));
+    });
+
+    readingSize.addEventListener('change', function () {
+      root.dataset.readingSize = readingSize.value;
+      saveReadingPreference('size', readingSize.value);
+    });
+
+    readingContrast.addEventListener('change', function () {
+      root.dataset.readingContrast = readingContrast.value;
+      saveReadingPreference('contrast', readingContrast.value);
+    });
+  }
 
   function setIconUse(container, iconId) {
     if (!container) return;
@@ -51,7 +100,7 @@
 
   /* ---------- 2. Reveal-секции ---------- */
   var reveals = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window && !reduceMotion) {
+  if ('IntersectionObserver' in window && !motionDisabled()) {
     var revealIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) {
@@ -79,9 +128,9 @@
     var target = parseInt(el.getAttribute('data-counter') || el.getAttribute('data-count'), 10);
     if (isNaN(target)) return;
     var suffix = el.getAttribute('data-suffix') || '';
-    if (reduceMotion) { el.textContent = target + suffix; return; }
     var t0 = performance.now(), dur = 1100;
     (function tick(t) {
+      if (motionDisabled()) { el.textContent = target + suffix; return; }
       var p = Math.min(1, (t - t0) / dur), eased = 1 - Math.pow(1 - p, 3);
       el.textContent = Math.round(target * eased) + (p === 1 ? suffix : '');
       if (p < 1) requestAnimationFrame(tick);
@@ -89,7 +138,7 @@
   }
 
   var counterNodes = document.querySelectorAll('[data-counter], .stat__num[data-count]');
-  if ('IntersectionObserver' in window && counterNodes.length) {
+  if ('IntersectionObserver' in window && counterNodes.length && !motionDisabled()) {
     var numIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) {
@@ -102,6 +151,9 @@
   } else {
     counterNodes.forEach(runCounter);
   }
+  document.addEventListener('husky:reading-mode', function () {
+    if (readingEnabled()) counterNodes.forEach(runCounter);
+  });
 
   /* ---------- 4. Чипы-фильтры секций ---------- */
   function applyFilterGroup(filterGroup, filterValue) {
@@ -157,13 +209,21 @@
     });
   };
 
-  if (deck && stage && pauseBtn && flyOK) {
-    body.classList.add('js');
-    deck.classList.add('deck--fly');
-
+  if (deck && stage && pauseBtn) {
     var state = { user: false, idle: false, kbd: false, touch: false, hiddenTab: document.hidden };
     var glyph = document.getElementById('flightGlyph');
     var label = document.getElementById('flightLabel');
+
+    function fitDeckToViewport() {
+      deck.style.setProperty('--header-h', deck.offsetTop + 'px');
+    }
+
+    fitDeckToViewport();
+    if ('ResizeObserver' in window) {
+      var headerObserver = new ResizeObserver(fitDeckToViewport);
+      headerObserver.observe(document.querySelector('.header'));
+      if (readingBar) headerObserver.observe(readingBar);
+    }
 
     function applyFlightPause() {
       var anyPause = state.user || state.kbd || state.touch || state.hiddenTab;
@@ -177,6 +237,7 @@
     }
 
     document.addEventListener('focusin', function (e) {
+      if (!canFly()) return;
       var panel = e.target.closest && e.target.closest('.fcard__panel');
       if (!panel || panel.dataset.flyFocus) return;
       var visible = true;
@@ -204,7 +265,7 @@
 
     if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) {
       stage.addEventListener('pointerdown', function (e) {
-        if (e.target.closest('.fcard__panel')) return;
+        if (!canFly() || e.target.closest('.fcard__panel')) return;
         state.touch = !state.touch;
         applyFlightPause();
       }, { passive: true });
@@ -223,14 +284,6 @@
       state.hiddenTab = document.hidden;
       applyFlightPause();
     });
-
-    var onRmChange = function () {
-      flyOK = !rmQuery.matches || forceFly;
-      deck.classList.toggle('deck--fly', flyOK);
-      flight.sync();
-    };
-    try { rmQuery.addEventListener('change', onRmChange); }
-    catch (e) { try { rmQuery.addListener(onRmChange); } catch (e2) {} }
 
     /* WAAPI-страховка на случай, если браузер не стартовал CSS-анимацию */
     var panels = stage.querySelectorAll('.fcard__panel');
@@ -282,13 +335,39 @@
       } catch (e) { return false; }
     }
 
-    setTimeout(function () {
-      if (!flyOK || state.idle || flightAlive()) return;
+    function stopWaapiFlight() {
+      flight.anims.forEach(function (anim) { anim.cancel(); });
+      flight.anims.length = 0;
+      flight.mode = 'css';
+      panels.forEach(function (panel) {
+        panel.style.animation = '';
+        panel.style.visibility = '';
+      });
+    }
+
+    function ensureFlight() {
+      if (!canFly() || state.idle || flightAlive()) return;
       if (!panels.length || typeof panels[0].animate !== 'function' || !startWaapiFlight()) {
+        stopWaapiFlight();
         deck.classList.remove('deck--fly');
         body.classList.remove('js');
       }
-    }, 1200);
+    }
+
+    var flightCheck;
+    function syncFlight() {
+      var enabled = canFly();
+      body.classList.toggle('js', enabled);
+      deck.classList.toggle('deck--fly', enabled);
+      clearTimeout(flightCheck);
+      if (enabled) flightCheck = setTimeout(ensureFlight, 1200);
+      else stopWaapiFlight();
+    }
+
+    try { rmQuery.addEventListener('change', syncFlight); }
+    catch (e) { try { rmQuery.addListener(syncFlight); } catch (e2) {} }
+    document.addEventListener('husky:reading-mode', syncFlight);
+    syncFlight();
   }
 
   /* ---------- 6. Мобильное и планшетное меню-бургер ---------- */
@@ -306,7 +385,9 @@
 
     burger.addEventListener('click', function (e) {
       e.stopPropagation();
-      setMenu(!body.classList.contains('nav-open'));
+      var open = !body.classList.contains('nav-open');
+      setMenu(open);
+      if (open && e.detail === 0) nav.querySelector('a').focus();
     });
 
     nav.addEventListener('click', function (e) {

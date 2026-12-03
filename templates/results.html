@@ -17,7 +17,7 @@
     </ul>
 
     {% if medals %}
-    <div class="table-wrap" style="margin-top: var(--sp-32)">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Турнирные результаты" style="margin-top: var(--sp-32)">
       <table class="table">
         <caption>Турнирные результаты{% if medals[0].updated_at %} · обновлено {{ medals[0].updated_at }}{% endif %}</caption>
         <thead><tr><th scope="col">Место</th><th scope="col">Турнир</th><th scope="col">Команда или группа</th><th scope="col">Этап</th></tr></thead>

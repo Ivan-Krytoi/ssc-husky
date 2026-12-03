@@ -6,11 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0B0F17">
   <script>
-    /* Ранняя инициализация класса js и темы ДО первой отрисовки — исключает мигание */
-    document.documentElement.classList.add('js');
+    /* Восстановление оформления до первой отрисовки. */
+    const root = document.documentElement;
+    root.classList.add('js');
     try {
       if (localStorage.getItem('husky-theme') === 'light') {
-        document.documentElement.classList.add('theme-light');
+        root.classList.add('theme-light');
+      }
+      if (localStorage.getItem('husky-reading-mode') === '1') {
+        root.dataset.readingMode = 'on';
+      }
+      const size = localStorage.getItem('husky-reading-size');
+      if (['100', '150', '200'].includes(size)) root.dataset.readingSize = size;
+      if (localStorage.getItem('husky-reading-contrast') === 'dark') {
+        root.dataset.readingContrast = 'dark';
       }
     } catch (e) {}
   </script>
@@ -26,10 +35,32 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=9) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css', v=10) }}">
   {% block css %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/accessibility.css', v=1) }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {{ svg_sprite() }}
   <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <div class="reading-bar" id="readingBar" hidden>
+    <div class="container reading-bar__inner">
+      <button class="btn btn--secondary" type="button" id="readingToggle" aria-pressed="false" aria-controls="readingSettings">
+        Версия для слабовидящих
+      </button>
+      <div class="reading-settings" id="readingSettings" role="group" aria-label="Настройки версии для слабовидящих" hidden>
+        <label for="readingSize">Размер текста</label>
+        <select class="select" id="readingSize">
+          <option value="100">100%</option>
+          <option value="150" selected>150%</option>
+          <option value="200">200%</option>
+        </select>
+        <label for="readingContrast">Цветовая схема</label>
+        <select class="select" id="readingContrast">
+          <option value="light">Светлая</option>
+          <option value="dark">Тёмная</option>
+        </select>
+      </div>
+    </div>
+  </div>
 
   <!-- ============ ШАПКА ============ -->
   <header class="header">
@@ -65,7 +96,7 @@
     </div>
   </header>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 
@@ -106,7 +137,7 @@
     </div>
   </footer>
 
-  <script src="{{ url_for('static', filename='js/app.js', v=11) }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v=12) }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

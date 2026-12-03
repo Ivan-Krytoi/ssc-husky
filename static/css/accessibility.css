@@ -1,0 +1,253 @@
+/* Общий переключатель и настройки. */
+.reading-bar {
+  position: relative;
+  z-index: 51;
+  background: var(--bg-0);
+  border-bottom: 1px solid var(--hairline);
+}
+.reading-bar__inner,
+.reading-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-12);
+}
+.reading-bar__inner { padding-block: var(--sp-8); }
+.reading-settings[hidden] { display: none; }
+.reading-settings .select { width: auto; max-width: 100%; }
+.reading-settings label { font-weight: 600; }
+
+.field__legend {
+  font-weight: 600;
+  margin-bottom: var(--sp-8);
+  font-size: 14px;
+  color: rgba(11,15,23,.7);
+  padding: 0;
+}
+
+/* Контрастные поверхности и масштабируемая типографика. */
+html[data-reading-mode] {
+  --reading-scale: 1.5;
+  --reading-paper: #fff;
+  --reading-ink: #000;
+  --reading-link: #00009c;
+  --reading-alert: #a00000;
+  --bg-0: var(--reading-paper);
+  --bg-1: var(--reading-paper);
+  --bg-2: var(--reading-paper);
+  --text-1: var(--reading-ink);
+  --text-2: var(--reading-ink);
+  --text-3: var(--reading-ink);
+  --primary: var(--reading-link);
+  --primary-hover: var(--reading-link);
+  --secondary-soft: var(--reading-ink);
+  --success: var(--reading-ink);
+  --warning: var(--reading-ink);
+  --error: var(--reading-alert);
+  --hairline: var(--reading-ink);
+  --grad-bolt: var(--reading-link);
+  --grad-banner: var(--reading-paper);
+  --glow-hero: none;
+  --shadow-1: none;
+  --glow-primary: none;
+  --font-display: system-ui, sans-serif;
+  --font-text: system-ui, sans-serif;
+  --fs-body: calc(1rem * var(--reading-scale));
+  --fs-small: var(--fs-body);
+  --fs-overline: var(--fs-body);
+  --fs-lead: var(--fs-body);
+  --fs-h1: calc(1.75 * var(--fs-body));
+  --fs-h2: calc(1.4 * var(--fs-body));
+  --fs-h3: calc(1.2 * var(--fs-body));
+  --fs-stat: var(--fs-h1);
+  --lh-body: 1.55;
+  color-scheme: light;
+  scroll-behavior: auto;
+}
+html[data-reading-mode][data-reading-size="100"] { --reading-scale: 1; }
+html[data-reading-mode][data-reading-size="200"] { --reading-scale: 2; }
+html[data-reading-mode][data-reading-contrast="dark"] {
+  --reading-paper: #000;
+  --reading-ink: #fff;
+  --reading-link: #ffe66d;
+  --reading-alert: #ffbdbb;
+  color-scheme: dark;
+}
+
+[data-reading-mode] :is(body, h1, h2, h3, h4) { overflow-wrap: anywhere; }
+[data-reading-mode] *,
+[data-reading-mode] *::before,
+[data-reading-mode] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html.js[data-reading-mode] .reveal { opacity: 1; transform: none; }
+[data-reading-mode] .grad-text { background: none; color: var(--reading-ink); }
+[data-reading-mode] a { text-decoration: underline; text-underline-offset: .15em; }
+[data-reading-mode] :focus-visible,
+[data-reading-mode] .cta .chip-radio input:focus-visible + .chip {
+  outline: 3px solid var(--reading-link);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--reading-paper);
+}
+[data-reading-mode] .skip-link {
+  top: auto;
+  inset-inline: var(--gutter);
+  transform: translateY(calc(-100% - var(--sp-16)));
+  white-space: normal;
+  color: var(--reading-paper);
+  background: var(--reading-ink);
+}
+[data-reading-mode] .skip-link:focus { top: var(--sp-12); transform: none; }
+
+/* Кнопки, формы и видимые состояния выбора. */
+[data-reading-mode] :is(.btn, .chip, .input, .select, .textarea, .field label, .field__legend,
+  .badge, .stat__label, .event__month, .footer__addr, .logo__name, .logo__sub,
+  .fcard__lead, .fcard__fact, .fcard__fact b, .fcard__steps, .fcard__chips .chip,
+  .fcard__foot .btn, .table th, .table td, .lightbox__cap b, .album-hero__title) {
+  font-size: var(--fs-body);
+}
+[data-reading-mode] :is(.btn, .chip, .input, .select, .textarea, .badge, .nav a, .chip-radio) {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+[data-reading-mode] :is(.btn, .chip, .schedule-pin-link, .footer a, .faq summary) {
+  min-height: var(--tap);
+}
+[data-reading-mode] :is(.btn, .chip, .card, .tile, .schedule-pin-link, .news-card__img):hover,
+[data-reading-mode] .photo-card__zoom:is(:hover, :focus-visible) img {
+  transform: none;
+}
+[data-reading-mode] :is(.btn, .chip, .badge, .input, .select, .textarea, .lightbox__btn,
+  .photo-card__plus, .schedule-pin-link) {
+  background: var(--reading-paper);
+  color: var(--reading-ink);
+  border: 1px solid var(--reading-ink);
+}
+[data-reading-mode] :is(.btn--primary, .btn--plate, .chip--active, #readingToggle[aria-pressed="true"]),
+html[data-reading-mode] body.nav-open .nav .nav__cta,
+[data-reading-mode] .cta .chip-radio input:checked + .chip {
+  background: var(--reading-ink);
+  color: var(--reading-paper) !important;
+  border-color: var(--reading-ink);
+}
+[data-reading-mode] .btn--danger { color: var(--error); }
+[data-reading-mode] :is(.cta, .fcard__panel, .notice) {
+  background: var(--reading-paper);
+  border: 1px solid var(--reading-ink);
+}
+[data-reading-mode] .cta :is(h2, .field label, .field__legend, .field__hint, .cta__note) {
+  color: var(--reading-ink);
+}
+[data-reading-mode] .cta .join-consent a { color: var(--reading-link); }
+[data-reading-mode] .cta .chip-radio .chip { border-color: var(--reading-ink); }
+[data-reading-mode] :is(.input, .select, .textarea)::placeholder { color: var(--reading-ink); opacity: 1; }
+[data-reading-mode] .join-consent input { accent-color: var(--reading-ink); width: 1em; height: 1em; }
+[data-reading-mode] .notice--error { border-color: var(--error); }
+[data-reading-mode] .table tbody tr:hover { background: var(--reading-paper); }
+[data-reading-mode] .event__day { font-size: var(--fs-h3); }
+[data-reading-mode] :is(.fcard__steps b, .cta .steps b) {
+  width: auto;
+  min-width: 1.5em;
+  height: auto;
+  font-size: inherit;
+  background: var(--reading-paper);
+  color: var(--reading-ink);
+  border: 1px solid var(--reading-ink);
+}
+
+/* Навигация и сетки с учётом длины увеличенного текста. */
+[data-reading-mode] .header { position: relative; background: var(--reading-paper); backdrop-filter: none; }
+[data-reading-mode] .header__inner { flex-wrap: wrap; }
+[data-reading-mode] #themeToggle,
+[data-reading-mode] .header .header__cta { display: none; }
+[data-reading-mode] .logo { max-width: 100%; flex-shrink: 1; }
+[data-reading-mode] .logo__badge { box-shadow: none; }
+[data-reading-mode] .logo__text > span { white-space: normal; }
+[data-reading-mode] .nav { font-size: var(--fs-body); }
+[data-reading-mode] .nav a[aria-current="page"] { font-weight: 800; text-decoration-thickness: .14em; }
+[data-reading-mode] .nav a[aria-current="page"]::after { content: none; }
+[data-reading-mode] .nav .nav__cta { display: inline-flex; }
+[data-reading-mode] :is(.cards, .news, .tiles, .stats, .footer__cols, .admin-grid-form, .cta .steps) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14ch), 1fr));
+}
+[data-reading-mode] :is(.card__footer, .admin-row-card__btns, .admin-grid-form__submit) { flex-wrap: wrap; }
+[data-reading-mode] .schedule-top .section__head { min-width: 0; }
+[data-reading-mode] .table-wrap { max-width: 100%; }
+[data-reading-mode] .footer a { display: block; }
+
+@media (min-width: 960px) {
+  [data-reading-mode] .nav { width: 100%; flex-wrap: wrap; margin: 0; }
+}
+@media (max-width: 959px) {
+  html[data-reading-mode] body.nav-open .nav {
+    order: 1;
+    width: 100%;
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: var(--sp-8) 0;
+    box-shadow: none;
+  }
+  [data-reading-mode] body.nav-open .nav a { font-size: inherit; }
+}
+@media (max-width: 719px) {
+  [data-reading-mode] .schedule-table tbody td {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  [data-reading-mode] .schedule-table tbody td[data-label]::before {
+    flex: 0 0 100%;
+    font-size: inherit;
+    text-transform: none;
+  }
+  [data-reading-mode] .schedule-place { flex-wrap: wrap; justify-content: flex-start; text-align: left; }
+}
+
+/* Статичные карточки главной и читаемые подписи фотографий. */
+[data-reading-mode] :is(.deck__ui, .fcard__num, .fcard__mark) { display: none; }
+[data-reading-mode] :is(.deck__stage, .fcard) { grid-template-columns: minmax(0, 1fr); }
+[data-reading-mode] .fcard__panel { color: var(--reading-ink); box-shadow: none; contain: none; overflow: visible; }
+[data-reading-mode] .fcard__head { padding-right: 0; }
+[data-reading-mode] .fcard__body { overflow: visible; }
+[data-reading-mode] .fcard__title { font-size: var(--fs-h2); }
+[data-reading-mode] .fcard__panel--accent :is(.overline, .badge, .fcard__title, .fcard__lead,
+  .fcard__foot-hint, .fcard__fact, .fcard__fact b, .fcard__steps) { color: var(--reading-ink); }
+[data-reading-mode] .fcard__panel--accent .fcard__fact { border-color: var(--hairline); }
+[data-reading-mode] :is(.fcard__lead, .fcard__foot-hint) { display: block; }
+[data-reading-mode] .fcard__chips .chip:nth-child(n+5) { display: inline-flex; }
+[data-reading-mode] .fcard__fact b { white-space: normal; }
+[data-reading-mode] :is(.album-hero figcaption, .photo-card__cap, .lightbox__cap) {
+  position: static;
+  opacity: 1;
+  transform: none;
+  background: var(--reading-paper);
+  color: var(--reading-ink);
+  padding: var(--sp-12);
+}
+html[data-reading-mode] :is(.album-hero__title, .album-quote, .photo-card__cap b) { color: var(--reading-ink); }
+html[data-reading-mode] :is(.album-hero, .photo-card__cap, .lightbox__cap) .badge {
+  background: var(--reading-paper);
+  color: var(--reading-ink);
+}
+[data-reading-mode] .photo-card__plus { opacity: 1; transform: none; }
+[data-reading-mode] .photo-card__zoom:focus-visible { outline-offset: -4px; }
+[data-reading-mode] .lightbox__backdrop { background: var(--reading-paper); }
+[data-reading-mode] .lightbox__body {
+  inset: 64px var(--gutter) 88px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  pointer-events: auto;
+}
+[data-reading-mode] .lightbox__img { max-height: 60%; object-fit: contain; }
+[data-reading-mode] .lightbox__cap { overflow-wrap: anywhere; }
+[data-reading-mode] .lightbox__btn--prev,
+[data-reading-mode] .lightbox__btn--next {
+  top: auto;
+  bottom: var(--sp-16);
+  transform: none;
+}
+[data-reading-mode] .lightbox__btn:hover { color: var(--reading-paper); background: var(--reading-ink); }
