@@ -33,9 +33,8 @@
     return readingEnabled() || rmQuery.matches;
   }
 
-  var readingBar = document.getElementById('readingBar');
-  if (readingBar) {
-    var readingToggle = document.getElementById('readingToggle');
+  var readingToggle = document.getElementById('readingToggle');
+  if (readingToggle) {
     var readingSettings = document.getElementById('readingSettings');
     var readingSize = document.getElementById('readingSize');
     var readingContrast = document.getElementById('readingContrast');
@@ -52,7 +51,7 @@
     readingSize.value = root.dataset.readingSize || '150';
     readingContrast.value = root.dataset.readingContrast || 'light';
     renderReadingSettings();
-    readingBar.hidden = false;
+    readingToggle.hidden = false;
 
     readingToggle.addEventListener('click', function () {
       if (readingEnabled()) delete root.dataset.readingMode;
@@ -222,7 +221,6 @@
     if ('ResizeObserver' in window) {
       var headerObserver = new ResizeObserver(fitDeckToViewport);
       headerObserver.observe(document.querySelector('.header'));
-      if (readingBar) headerObserver.observe(readingBar);
     }
 
     function applyFlightPause() {

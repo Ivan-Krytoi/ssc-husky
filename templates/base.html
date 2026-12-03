@@ -35,32 +35,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=9) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css', v=10) }}">
   {% block css %}{% endblock %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/accessibility.css', v=1) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/accessibility.css', v=2) }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {{ svg_sprite() }}
   <a class="skip-link" href="#main">Перейти к содержимому</a>
-
-  <div class="reading-bar" id="readingBar" hidden>
-    <div class="container reading-bar__inner">
-      <button class="btn btn--secondary" type="button" id="readingToggle" aria-pressed="false" aria-controls="readingSettings">
-        Версия для слабовидящих
-      </button>
-      <div class="reading-settings" id="readingSettings" role="group" aria-label="Настройки версии для слабовидящих" hidden>
-        <label for="readingSize">Размер текста</label>
-        <select class="select" id="readingSize">
-          <option value="100">100%</option>
-          <option value="150" selected>150%</option>
-          <option value="200">200%</option>
-        </select>
-        <label for="readingContrast">Цветовая схема</label>
-        <select class="select" id="readingContrast">
-          <option value="light">Светлая</option>
-          <option value="dark">Тёмная</option>
-        </select>
-      </div>
-    </div>
-  </div>
 
   <!-- ============ ШАПКА ============ -->
   <header class="header">
@@ -87,12 +66,30 @@
           {{ icon('theme') }}
           <span class="visually-hidden">Переключить тему</span>
         </button>
+        <button id="readingToggle" class="icon-btn reading-toggle" type="button" aria-pressed="false" aria-controls="readingSettings"
+                title="Версия для слабовидящих" hidden>
+          {{ icon('eye') }}
+          <span class="visually-hidden">Версия для слабовидящих</span>
+        </button>
         <a class="btn btn--primary header__cta" href="{{ url_for('forms.join') }}">Записаться</a>
         <button class="icon-btn burger" type="button" aria-expanded="false" aria-controls="primaryNav">
           <span class="burger__glyph" aria-hidden="true">{{ icon('menu') }}</span>
           <span class="visually-hidden">Меню</span>
         </button>
       </div>
+    </div>
+    <div class="container reading-settings" id="readingSettings" role="group" aria-label="Настройки версии для слабовидящих" hidden>
+      <label for="readingSize">Размер текста</label>
+      <select class="select" id="readingSize">
+        <option value="100">100%</option>
+        <option value="150" selected>150%</option>
+        <option value="200">200%</option>
+      </select>
+      <label for="readingContrast">Цветовая схема</label>
+      <select class="select" id="readingContrast">
+        <option value="light">Светлая</option>
+        <option value="dark">Тёмная</option>
+      </select>
     </div>
   </header>
 
@@ -137,7 +134,7 @@
     </div>
   </footer>
 
-  <script src="{{ url_for('static', filename='js/app.js', v=12) }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v=13) }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

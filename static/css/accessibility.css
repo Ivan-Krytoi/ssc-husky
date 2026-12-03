@@ -1,21 +1,21 @@
 /* Общий переключатель и настройки. */
-.reading-bar {
-  position: relative;
-  z-index: 51;
-  background: var(--bg-0);
-  border-bottom: 1px solid var(--hairline);
-}
-.reading-bar__inner,
 .reading-settings {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-8) var(--sp-12);
+  padding-block: var(--sp-8) var(--sp-16);
 }
-.reading-bar__inner { padding-block: var(--sp-8); }
+.reading-toggle[hidden],
 .reading-settings[hidden] { display: none; }
 .reading-settings .select { width: auto; max-width: 100%; }
 .reading-settings label { font-weight: 600; }
+
+@media (max-width: 479px) {
+  .header .logo { flex-shrink: 1; }
+  .header .logo__text > span { white-space: normal; }
+  .header .logo__sub { display: none; }
+}
 
 .field__legend {
   font-weight: 600;
